@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two Coins · Expected Value</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;600;800&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f4efe2; --ink:#1f3a2e; --soft:#5f7268; --line:#d9d0bb;
+  --copper:#c4662a; --gold:#e3a72f; --slate:#7b8a99;
+  --board:#233a2f; --chalk:#f3f1e6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:
+    radial-gradient(ellipse at 25% 40%, #fffaf0 0%, rgba(255,250,240,0) 55%),
+    var(--paper);
+  color:var(--ink); font-family:'Figtree',system-ui,sans-serif; overflow:hidden;
+}
+button{font:inherit;cursor:pointer}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto 1fr auto;height:100vh}
+header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line)}
+header a{color:var(--soft);text-decoration:none;font-weight:600}
+header a:hover{color:var(--ink)}
+.ep{font-family:'Young Serif',serif;color:var(--soft);font-size:17px}
+.ep b{color:var(--copper);font-weight:400}
+.ghost{background:transparent;border:1px solid var(--line);color:var(--soft);border-radius:999px;padding:6px 14px;font-size:14px}
+.ghost:hover{color:var(--ink);border-color:var(--soft)}
+
+/* ---------- coins ---------- */
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;gap:10px}
+.coins{display:flex;gap:min(5vw,60px)}
+.slot{display:flex;flex-direction:column;align-items:center;perspective:900px}
+.slot .tag{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);font-weight:600;margin-bottom:min(18vh,150px)}
+.toss,.whirl,.coin{transform-style:preserve-3d}
+.coin{width:var(--cs);height:var(--cs);position:relative}
+:root{--cs:min(15vw,26vh)}
+.face{position:absolute;inset:0;border-radius:50%;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  display:grid;place-items:center;font-family:'Young Serif',serif;font-size:calc(var(--cs)*.46);
+  box-shadow:inset 0 0 0 calc(var(--cs)*.045) rgba(120,70,10,.45), inset 0 0 0 calc(var(--cs)*.075) rgba(255,240,200,.5)}
+.face.h{background:radial-gradient(circle at 34% 28%,#fff4c9 0%,#efc257 38%,#c98b1f 78%,#9c6510 100%);color:#7a4c0a;text-shadow:0 2px 0 rgba(255,240,190,.6)}
+.face.t{background:radial-gradient(circle at 34% 28%,#ffe2c9 0%,#e09862 38%,#b4602a 78%,#86400f 100%);color:#5e2a06;text-shadow:0 2px 0 rgba(255,220,190,.5);transform:rotateX(180deg)}
+.whirl.go{animation:whirl .22s linear infinite}
+@keyframes whirl{to{transform:rotateX(360deg)}}
+.shadow{width:calc(var(--cs)*.8);height:calc(var(--cs)*.12);border-radius:50%;background:rgba(31,58,46,.18);margin-top:14px;filter:blur(3px)}
+.result{font-family:'Young Serif',serif;font-size:clamp(26px,3vw,44px);min-height:1.4em;margin-top:18px;text-align:center}
+.result .pay{color:var(--copper)}
+.result.flash{animation:flash .6s ease}
+@keyframes flash{0%{transform:scale(.7);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
+.rule{font-size:15px;color:var(--soft)}
+
+/* ---------- panel / scenes ---------- */
+.panel{position:relative;padding:10px 44px 10px 12px;min-height:0;display:flex;align-items:center}
+.scene{display:none;width:100%}
+.scene.active{display:block;animation:fadeIn .45s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.kicker{font-size:14px;letter-spacing:.16em;text-transform:uppercase;color:var(--copper);font-weight:800;margin-bottom:14px}
+h1.q{font-family:'Young Serif',serif;font-weight:400;font-size:clamp(30px,3.5vw,54px);line-height:1.15;margin:0 0 22px}
+h1.q2{font-size:clamp(24px,2.7vw,40px);line-height:1.25;margin:0;font-weight:600;color:var(--soft)}
+h1.q2 em{font-style:normal;color:var(--ink);border-bottom:4px solid var(--gold)}
+h2{font-family:'Young Serif',serif;font-weight:400;font-size:clamp(24px,2.5vw,38px);line-height:1.2;margin:0 0 22px}
+.c{color:var(--copper)}
+.lead{font-size:clamp(17px,1.5vw,22px);line-height:1.5;color:var(--soft);margin:0 0 18px}
+.lead b{color:var(--ink)}
+
+.choices{display:flex;flex-wrap:wrap;gap:14px;margin:8px 0 22px}
+.choice{background:#fffdf7;border:2px solid var(--line);color:var(--ink);
+  border-radius:14px;padding:16px 28px;font-size:clamp(22px,2.2vw,32px);font-weight:800;transition:.15s}
+.choice:hover{border-color:var(--copper)}
+.choice.on{background:var(--ink);color:#fff;border-color:var(--ink);transform:translateY(-3px)}
+
+.big{background:var(--copper);color:#fff;border:none;border-radius:14px;padding:18px 44px;
+  font-family:'Young Serif',serif;font-size:clamp(22px,2.3vw,32px);box-shadow:0 6px 0 #8c4517;transition:.1s}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 #8c4517}
+.big:disabled,.btns button:disabled{opacity:.45;cursor:default}
+.strip{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 18px;min-height:46px}
+.chip{font-weight:800;font-size:18px;padding:7px 12px;border-radius:9px;animation:fadeIn .3s;color:#fff}
+.chip small{font-weight:600;opacity:.85;margin-left:6px}
+.p0{background:var(--slate)} .p2{background:var(--copper)} .p4{background:var(--gold);color:#3a2600}
+.note{font-size:clamp(16px,1.4vw,20px);color:var(--soft);line-height:1.5;margin:0;transition:opacity .4s}
+.note b{color:var(--ink)}
+.hidden{opacity:0}
+
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.btns button{background:#fffdf7;color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:10px 20px;font-weight:800;font-size:20px}
+.btns button:not(.ghost):hover:not(:disabled){border-color:var(--copper);color:var(--copper)}
+.btns .ghost{font-size:15px;border-width:1px;padding:8px 16px;margin-left:auto;border-radius:999px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:12px;margin-bottom:14px}
+.stats>div{background:#fffdf7;border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.lab{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin-bottom:4px;font-weight:600}
+.val{font-size:clamp(22px,2.2vw,32px);font-weight:800;font-variant-numeric:tabular-nums}
+.stats .avg{background:var(--ink);border-color:var(--ink);color:#fff}
+.stats .avg .lab{color:#b9c9bf}
+.longrow{display:grid;grid-template-columns:1.7fr 1fr;gap:16px;align-items:end;margin-bottom:12px}
+canvas{width:100%;height:min(28vh,250px);display:block}
+.bars{display:flex;gap:8px;align-items:flex-end;height:min(28vh,250px);padding-bottom:0}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bar .pct{font-size:13px;font-weight:800;color:var(--soft);margin-bottom:4px;font-variant-numeric:tabular-nums}
+.bar .fill{width:100%;border-radius:6px 6px 0 0;height:0;transition:height .15s}
+.bar .nm{font-weight:800;margin-top:6px;font-size:16px}
+.bar .pp{font-size:12px;color:var(--soft)}
+
+/* ---------- chalkboard (shared look across episodes) ---------- */
+.board{background:var(--board);border:10px solid #6b4a2b;border-radius:8px;padding:20px 30px 18px;
+  box-shadow:inset 0 0 60px rgba(0,0,0,.45),0 10px 30px rgba(0,0,0,.25);
+  font-family:'Kalam',cursive;color:var(--chalk)}
+.space{display:flex;align-items:center;gap:14px;font-size:clamp(22px,2.1vw,32px);margin-bottom:14px;min-height:1.6em}
+.space .lbl{font-size:.7em;opacity:.8}
+.ss{padding:0 10px;border-radius:10px;border:2px solid transparent;transition:background .2s,border-color .2s}
+.ss.lit{border-color:#ffd877;background:rgba(255,216,119,.12)}
+.tbl{display:grid;grid-template-columns:.9fr 1fr 1.6fr;row-gap:6px;align-items:center}
+.th{font-size:clamp(24px,2.3vw,34px);font-weight:700;border-bottom:3px solid rgba(243,241,230,.7);padding-bottom:4px;text-align:center}
+.td{font-size:clamp(22px,2.1vw,32px);text-align:center;padding:2px 0;border-radius:8px;transition:background .2s}
+.td small{font-size:.55em;opacity:.75;margin-left:6px}
+.td.rowhl{background:rgba(255,255,255,.08)}
+.rv{opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
+.rv.on{opacity:1;transform:none}
+.rv.d1.on{transition-delay:.6s} .rv.d2.on{transition-delay:1.2s}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1;font-size:.8em;margin:0 3px}
+.frac span:first-child{border-bottom:2px solid var(--chalk);padding:0 4px 2px}
+.frac span:last-child{padding-top:2px}
+.sum{margin-top:16px;font-size:clamp(26px,2.5vw,38px);text-align:right;padding-right:10px}
+.circ{display:inline-block;border:3px solid #ffd877;border-radius:50%;padding:0 14px;transform:rotate(-4deg);color:#ffd877}
+.cap{margin-top:16px;font-size:clamp(17px,1.5vw,21px);line-height:1.5;color:var(--soft);min-height:4.5em}
+.cap b{color:var(--ink)}
+
+/* ---------- payoff ---------- */
+.bigline{font-family:'Young Serif',serif;font-size:clamp(22px,2.3vw,34px);margin:0 0 14px;line-height:1.3}
+.four{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:14px 0 12px;font-size:clamp(17px,1.5vw,21px)}
+.tile{border-radius:10px;padding:6px 12px;font-weight:800;color:#fff;text-align:center;line-height:1.15}
+.tile small{display:block;font-weight:600;font-size:13px;opacity:.9}
+
+/* ---------- footer ---------- */
+footer{grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:22px;padding:12px 28px 18px}
+.nav{background:#fffdf7;border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:10px 22px;font-weight:600;font-size:16px}
+.nav:hover:not(:disabled){border-color:var(--soft)}
+.nav:disabled{opacity:.35;cursor:default}
+.nav.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.dots{display:flex;gap:9px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--line);border:none;padding:0}
+.dot.on{background:var(--copper);transform:scale(1.3)}
+
+@media (max-width:860px){
+  body{overflow:auto}
+  .app{display:block;height:auto}
+  header{padding:12px 16px}
+  .ep{display:none}
+  :root{--cs:min(30vw,150px)}
+  .slot .tag{margin-bottom:90px}
+  .panel{padding:10px 18px 20px}
+  footer{position:sticky;bottom:0;background:rgba(244,239,226,.96);gap:12px;padding:10px}
+  .stats{grid-template-columns:1fr 1fr}
+  .stats .avg{grid-column:1/-1}
+  .longrow{grid-template-columns:1fr}
+  .board{padding:14px;border-width:7px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <a href="../index.html">← All episodes</a>
+    <div class="ep">Episode 2 · <b>Two Coins</b></div>
+    <button id="soundBtn" class="ghost">Sound: on</button>
+  </header>
+
+  <div class="stage">
+    <div class="coins">
+      <div class="slot" id="slot0">
+        <div class="tag">Flip 1</div>
+        <div class="toss"><div class="whirl"><div class="coin"><div class="face h">H</div><div class="face t">T</div></div></div></div>
+        <div class="shadow"></div>
+      </div>
+      <div class="slot" id="slot1">
+        <div class="tag">Flip 2</div>
+        <div class="toss"><div class="whirl"><div class="coin"><div class="face h">H</div><div class="face t">T</div></div></div></div>
+        <div class="shadow"></div>
+      </div>
+    </div>
+    <div class="result" id="result"><span class="rule">$2 for every head</span></div>
+  </div>
+
+  <main class="panel">
+    <!-- 0 -->
+    <section class="scene">
+      <div class="kicker">The question</div>
+      <h1 class="q">Flip a coin twice. You win <span class="c">$2</span> for every head.</h1>
+      <h1 class="q2">What's the <em>expected value</em>?</h1>
+    </section>
+
+    <!-- 1 -->
+    <section class="scene">
+      <div class="kicker">Gut check</div>
+      <h2>No math yet. If you played this all day, about how much would you win <span class="c">per round</span>?</h2>
+      <div class="choices">
+        <button class="choice">$1</button>
+        <button class="choice">$2</button>
+        <button class="choice">$3</button>
+        <button class="choice">$4</button>
+      </div>
+      <p class="lead">One round = two flips. Lock in a guess. We'll check it at the end.</p>
+    </section>
+
+    <!-- 2 -->
+    <section class="scene">
+      <div class="kicker">One round</div>
+      <h2>Flip both coins. What will you win?</h2>
+      <button id="flipOne" class="big">Flip</button>
+      <div class="strip" id="strip"></div>
+      <p class="note hidden" id="oneNote">A round pays <b>$0</b>, <b>$2</b>, or <b>$4</b>. You can't call any single round ahead of time.</p>
+    </section>
+
+    <!-- 3 -->
+    <section class="scene">
+      <div class="kicker">The long run</div>
+      <h2>Now play a <span class="c">lot</span> of rounds. Watch the average.</h2>
+      <div class="btns">
+        <button data-n="10">×10</button>
+        <button data-n="100">×100</button>
+        <button data-n="1000">×1000</button>
+        <button id="reset" class="ghost">Reset</button>
+      </div>
+      <div class="stats">
+        <div><span class="lab">Rounds</span><span class="val" id="sN">0</span></div>
+        <div><span class="lab">Total won</span><span class="val" id="sTotal">$0</span></div>
+        <div class="avg"><span class="lab">Average per round</span><span class="val" id="sAvg">—</span></div>
+      </div>
+      <div class="longrow">
+        <canvas id="chart1"></canvas>
+        <div class="bars" id="bars"></div>
+      </div>
+      <p class="note">Average = total won ÷ rounds. Watch the four bars too. How often does each pair show up?</p>
+    </section>
+
+    <!-- 4 -->
+    <section class="scene">
+      <div class="kicker">On paper</div>
+      <div class="board">
+        <div class="space rv" data-s="1">
+          <span class="lbl">Two flips:</span>
+          <span class="ss" data-g="2">HH</span><span class="ss" data-g="1">HT</span><span class="ss" data-g="1">TH</span><span class="ss" data-g="0">TT</span>
+        </div>
+        <div class="tbl" id="tbl">
+          <div class="th rv" data-s="2">X</div>
+          <div class="th rv" data-s="3">p(X)</div>
+          <div class="th rv" data-s="4">X · p(X)</div>
+
+          <div class="td rv" data-s="2" data-row="0">$0<small>TT</small></div>
+          <div class="td rv" data-s="3" data-row="0"><span class="frac"><span>1</span><span>4</span></span></div>
+          <div class="td rv" data-s="4" data-row="0">0 · <span class="frac"><span>1</span><span>4</span></span> = 0</div>
+
+          <div class="td rv d1" data-s="2" data-row="1">$2<small>HT, TH</small></div>
+          <div class="td rv d1" data-s="3" data-row="1"><span class="frac"><span>2</span><span>4</span></span></div>
+          <div class="td rv d1" data-s="4" data-row="1">2 · <span class="frac"><span>2</span><span>4</span></span> = 1</div>
+
+          <div class="td rv d2" data-s="2" data-row="2">$4<small>HH</small></div>
+          <div class="td rv d2" data-s="3" data-row="2"><span class="frac"><span>1</span><span>4</span></span></div>
+          <div class="td rv d2" data-s="4" data-row="2">4 · <span class="frac"><span>1</span><span>4</span></span> = 1</div>
+        </div>
+        <div class="sum rv" data-s="5">E(X) = 0 + 1 + 1 = <span class="circ">$2</span></div>
+      </div>
+      <div class="cap" id="cap"></div>
+    </section>
+
+    <!-- 5 -->
+    <section class="scene">
+      <div class="kicker">The payoff</div>
+      <p class="bigline">The board said <span class="c">$2</span>. The coins say <span class="c" id="pAvg">—</span>.</p>
+      <canvas id="chart2"></canvas>
+      <div class="four">
+        <div class="tile p4">HH<small>$4</small></div>
+        <div class="tile p2">HT<small>$2</small></div>
+        <div class="tile p2">TH<small>$2</small></div>
+        <div class="tile p0">TT<small>$0</small></div>
+        <span>Four equally likely rounds pay $4 + $2 + $2 + $0 = $8 in total. &nbsp;$8 ÷ 4 = <b>$2 a round</b>.</span>
+      </div>
+      <p class="note">The middle row counts twice because <b>HT and TH are different ways</b> to get one head. That's why p = 2/4.</p>
+      <p class="note" id="pGuess" style="margin-top:8px"></p>
+    </section>
+  </main>
+
+  <footer>
+    <button class="nav" id="backBtn">← Back</button>
+    <div class="dots" id="dots"></div>
+    <button class="nav primary" id="nextBtn">Next →</button>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const PER_HEAD = 2;
+  // pattern codes: 0=TT 1=TH 2=HT 3=HH  (bit 2 = flip 1, bit 1 = flip 2)
+  const PATTERNS = ['TT', 'TH', 'HT', 'HH'];
+  const pay = code => PER_HEAD * ((code >> 1 & 1) + (code & 1));
+  const payClass = v => 'p' + v;
+
+  // ---------- sound ----------
+  let actx = null, soundOn = true;
+  function tone(freq, dur, vol, when, type) {
+    if (!soundOn) return;
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      const t0 = actx.currentTime + (when || 0);
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g).connect(actx.destination);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch (e) {}
+  }
+  const ting = () => { tone(2400, 0.25, 0.05); tone(3600, 0.18, 0.025); };
+  $('soundBtn').onclick = () => { soundOn = !soundOn; $('soundBtn').textContent = 'Sound: ' + (soundOn ? 'on' : 'off'); };
+
+  // ---------- coins ----------
+  const coins = [0, 1].map(i => {
+    const slot = $('slot' + i);
+    return { toss: slot.querySelector('.toss'), whirl: slot.querySelector('.whirl'),
+             coin: slot.querySelector('.coin'), shadow: slot.querySelector('.shadow'), rot: 0 };
+  });
+  function flipCoin(c, face, dur, turns, height, done) {
+    const end = Math.ceil(c.rot / 360) * 360 + 360 * turns + (face === 'T' ? 180 : 0);
+    const spin = c.coin.animate(
+      [{ transform: `rotateX(${c.rot}deg)` }, { transform: `rotateX(${end}deg)` }],
+      { duration: dur, easing: 'cubic-bezier(.2,.55,.35,1)', fill: 'forwards' });
+    c.toss.animate([
+      { transform: 'translateY(0)', easing: 'cubic-bezier(.25,.75,.45,1)' },
+      { transform: `translateY(-${height}px)`, offset: .48, easing: 'cubic-bezier(.55,0,.75,.25)' },
+      { transform: 'translateY(0)' }], { duration: dur });
+    c.shadow.animate([
+      { transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.45)', opacity: .4, offset: .48 },
+      { transform: 'scale(1)', opacity: 1 }], { duration: dur });
+    c.rot = end;
+    spin.onfinish = () => {
+      c.coin.style.transform = `rotateX(${end}deg)`;
+      spin.cancel();
+      if (done) done();
+    };
+  }
+  const randCode = () => Math.floor(Math.random() * 4);
+  const faces = code => [(code >> 1) & 1 ? 'H' : 'T', code & 1 ? 'H' : 'T'];
+
+  function showResult(code) {
+    const [a, b] = faces(code), v = pay(code);
+    const r = $('result');
+    r.innerHTML = `${a} &nbsp; ${b} &nbsp;→ <span class="pay">$${v}</span>`;
+    r.classList.remove('flash'); void r.offsetWidth; r.classList.add('flash');
+  }
+
+  // ---------- stats ----------
+  const st = { n: 0, total: 0, hist: [], counts: [0, 0, 0, 0] };
+  function record(code) {
+    st.n++; st.total += pay(code); st.counts[code]++; st.hist.push(st.total / st.n);
+  }
+  const money = v => '$' + v.toFixed(2);
+
+  // bars, ordered HH HT TH TT to match the board
+  const ORDER = [3, 2, 1, 0];
+  const barEls = ORDER.map(code => {
+    const d = document.createElement('div');
+    d.className = 'bar';
+    d.innerHTML = `<div class="pct">—</div><div class="fill ${payClass(pay(code))}"></div><div class="nm">${PATTERNS[code]}</div><div class="pp">$${pay(code)}</div>`;
+    $('bars').appendChild(d);
+    return d;
+  });
+  function updateStats() {
+    $('sN').textContent = st.n.toLocaleString();
+    $('sTotal').textContent = '$' + st.total.toLocaleString();
+    $('sAvg').textContent = st.n ? money(st.total / st.n) : '—';
+    $('pAvg').textContent = st.n ? money(st.total / st.n) : '—';
+    ORDER.forEach((code, j) => {
+      const f = st.n ? st.counts[code] / st.n : 0;
+      barEls[j].querySelector('.pct').textContent = st.n ? Math.round(f * 100) + '%' : '—';
+      barEls[j].querySelector('.fill').style.height = (f / 0.5 * 78) + '%';   // 50% would be 78% of the column
+    });
+    drawAll();
+  }
+
+  // ---------- one round ----------
+  let busy = false;
+  const strip = $('strip');
+  $('flipOne').onclick = () => {
+    if (busy) return;
+    busy = true; setControls();
+    const code = randCode(), [a, b] = faces(code);
+    $('result').innerHTML = '&nbsp;';
+    let left = 2;
+    const land = () => {
+      ting();
+      if (--left) return;
+      record(code); updateStats(); showResult(code);
+      const c = document.createElement('div');
+      c.className = 'chip ' + payClass(pay(code));
+      c.innerHTML = `${PATTERNS[code]}<small>$${pay(code)}</small>`;
+      strip.appendChild(c);
+      while (strip.children.length > 12) strip.removeChild(strip.firstChild);
+      if (strip.children.length >= 3) $('oneNote').classList.remove('hidden');
+      busy = false; setControls();
+    };
+    flipCoin(coins[0], a, 1500, 5, 150, land);
+    setTimeout(() => flipCoin(coins[1], b, 1500, 6, 170, land), 220);
+  };
+
+  // ---------- bursts ----------
+  let afterBurst = null;
+  function burst(n, dur, done) {
+    if (busy) return;
+    busy = true; setControls();
+    coins.forEach(c => c.whirl.classList.add('go'));
+    const t0 = performance.now();
+    let made = 0, last = 0;
+    function frame(now) {
+      const k = Math.min(1, (now - t0) / dur);
+      const want = Math.floor(n * (k < 1 ? Math.pow(k, 1.4) : 1));
+      while (made < want) { last = randCode(); record(last); made++; }
+      updateStats();
+      if (k < 1) { requestAnimationFrame(frame); return; }
+      coins.forEach(c => c.whirl.classList.remove('go'));
+      const [a, b] = faces(last);
+      let left = 2;
+      const land = () => {
+        if (--left) return;
+        ting(); showResult(last);
+        busy = false; setControls();
+        const cb = done || afterBurst; afterBurst = null;
+        if (cb) cb();
+      };
+      flipCoin(coins[0], a, 700, 2, 60, land);
+      flipCoin(coins[1], b, 700, 2, 60, land);
+    }
+    requestAnimationFrame(frame);
+  }
+  const durFor = n => (n <= 10 ? 1600 : n <= 100 ? 2600 : 4000);
+  document.querySelectorAll('.btns button[data-n]').forEach(b => {
+    b.onclick = () => { const n = +b.dataset.n; burst(n, durFor(n)); };
+  });
+  $('reset').onclick = () => {
+    if (busy) return;
+    st.n = 0; st.total = 0; st.hist = []; st.counts = [0, 0, 0, 0];
+    strip.innerHTML = ''; $('oneNote').classList.add('hidden');
+    $('result').innerHTML = '<span class="rule">$2 for every head</span>';
+    updateStats();
+  };
+  function setControls() {
+    $('flipOne').disabled = busy;
+    document.querySelectorAll('.btns button').forEach(b => b.disabled = busy);
+  }
+
+  // ---------- chart ----------
+  let targetProg = 0;
+  const EV = 2, YMAX = 4;
+  function drawChart(cv, showTarget) {
+    const w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return;
+    const dpr = window.devicePixelRatio || 1;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    }
+    const c = cv.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, w, h);
+    const L = 40, Rr = 12, T = 12, B = 26, pw = w - L - Rr, ph = h - T - B;
+    const y = v => T + ph * (1 - v / YMAX);
+    c.font = '600 13px Figtree, sans-serif';
+    c.textBaseline = 'middle';
+    for (let v = 0; v <= YMAX; v++) {
+      c.strokeStyle = 'rgba(31,58,46,.10)'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(L, y(v)); c.lineTo(L + pw, y(v)); c.stroke();
+      c.fillStyle = '#5f7268'; c.textAlign = 'right'; c.fillText('$' + v, L - 8, y(v));
+    }
+    const n = st.hist.length, xmax = Math.max(10, n);
+    c.fillStyle = '#5f7268';
+    c.textAlign = 'right'; c.fillText(xmax.toLocaleString() + ' rounds', L + pw, h - 10);
+    c.textAlign = 'left'; c.fillText('0', L, h - 10);
+
+    if (showTarget && targetProg > 0) {
+      c.save();
+      c.strokeStyle = '#e3a72f'; c.lineWidth = 3; c.setLineDash([9, 7]);
+      c.beginPath(); c.moveTo(L, y(EV)); c.lineTo(L + pw * targetProg, y(EV)); c.stroke();
+      c.restore();
+      if (targetProg >= 1) {
+        c.fillStyle = '#b37c12'; c.font = '800 15px Figtree, sans-serif'; c.textAlign = 'right';
+        c.fillText('E(X) = $2', L + pw - 4, y(EV) - 14);
+      }
+    }
+    if (!n) return;
+    const step = Math.max(1, Math.floor(n / (pw * 1.5)));
+    c.strokeStyle = '#c4662a'; c.lineWidth = 2.5; c.lineJoin = 'round';
+    c.beginPath();
+    for (let i = 0; i < n; i += step) {
+      const x = L + pw * (i + 1) / xmax;
+      i === 0 ? c.moveTo(x, y(st.hist[i])) : c.lineTo(x, y(st.hist[i]));
+    }
+    const xl = L + pw * n / xmax, yl = y(st.hist[n - 1]);
+    c.lineTo(xl, yl); c.stroke();
+    c.fillStyle = '#c4662a'; c.beginPath(); c.arc(xl, yl, 5, 0, Math.PI * 2); c.fill();
+  }
+  function drawAll() { drawChart($('chart1'), false); drawChart($('chart2'), true); }
+  window.addEventListener('resize', drawAll);
+
+  // ---------- chalkboard steps ----------
+  const MAXSTEP = 5;
+  const CAPS = [
+    "Same question, now the way you'd write it on paper. Five steps. Click <b>Next</b> for each one.",
+    "<b>Step 1 · List every way two flips can land.</b> HH, HT, TH, TT. Four ways, all equally likely.",
+    "<b>Step 2 · Turn them into payouts, X.</b> TT pays $0. HT and TH each have one head, so both pay $2: one outcome, one row. HH pays $4.",
+    "<b>Step 3 · Probabilities, p(X).</b> Count how many of the 4 ways give each payout. $0: 1 of 4. $2: 2 of 4. $4: 1 of 4. Check: 1/4 + 2/4 + 1/4 = 1.",
+    "<b>Step 4 · Multiply across.</b> 0 · 1/4 = 0. &nbsp;2 · 2/4 = 4/4 = 1. &nbsp;4 · 1/4 = 1.",
+    "<b>Step 5 · Add up the last column.</b> That sum is the expected value: <b>$2 per round</b>."
+  ];
+  let bStep = 0;
+  const rvs = [...document.querySelectorAll('.board .rv')];
+  const ssEls = [...document.querySelectorAll('.ss')];
+  function setBoard(s) {
+    bStep = s;
+    rvs.forEach(el => el.classList.toggle('on', +el.dataset.s <= s));
+    $('cap').innerHTML = CAPS[s];
+    if (s === 2) flashRows(); else { clearTimeout(flashTimer); highlight(null); }
+    updateNav();
+  }
+  // row r groups patterns whose payout is 2r
+  function highlight(row) {
+    ssEls.forEach(el => el.classList.toggle('lit', row !== null && +el.dataset.g === row));
+    document.querySelectorAll('.td').forEach(td => td.classList.toggle('rowhl', row !== null && +td.dataset.row === row));
+  }
+  let flashTimer = null;
+  function flashRows() {
+    clearTimeout(flashTimer);
+    let r = 0;
+    (function nextRow() {
+      highlight(r < 3 ? r : null);
+      if (r++ < 3) flashTimer = setTimeout(nextRow, r === 1 ? 700 : 1100);
+    })();
+  }
+  document.querySelectorAll('.td').forEach(td => {
+    td.addEventListener('mouseenter', () => { if (td.classList.contains('on')) { clearTimeout(flashTimer); highlight(+td.dataset.row); } });
+    td.addEventListener('mouseleave', () => highlight(null));
+  });
+
+  // ---------- gut check ----------
+  let guess = null;
+  document.querySelectorAll('.choice').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('.choice').forEach(x => x.classList.toggle('on', x === b));
+      guess = b.textContent;
+    };
+  });
+
+  // ---------- payoff ----------
+  function animateTarget() {
+    const t0 = performance.now();
+    (function f(now) {
+      targetProg = Math.min(1, (now - t0) / 1100);
+      drawAll();
+      if (targetProg < 1) requestAnimationFrame(f);
+    })(t0);
+  }
+  function enterPayoff() {
+    targetProg = 0;
+    $('pGuess').textContent = guess ? `Your gut said ${guess}.` : '';
+    if (busy) afterBurst = animateTarget;
+    else if (st.n < 500) burst(1000, 3500, animateTarget);
+    else animateTarget();
+  }
+
+  // ---------- navigation ----------
+  const scenes = [...document.querySelectorAll('.scene')];
+  const BOARD = 4, PAYOFF = 5;
+  let cur = 0;
+  scenes.forEach((_, i) => {
+    const d = document.createElement('button');
+    d.className = 'dot'; d.setAttribute('aria-label', 'Scene ' + (i + 1));
+    d.onclick = () => show(i, false);
+    $('dots').appendChild(d);
+  });
+  function show(i, fromBack) {
+    cur = i;
+    scenes.forEach((s, j) => s.classList.toggle('active', j === i));
+    [...$('dots').children].forEach((d, j) => d.classList.toggle('on', j === i));
+    if (i !== BOARD) { clearTimeout(flashTimer); highlight(null); }
+    if (i === BOARD) setBoard(fromBack ? MAXSTEP : 0);
+    if (i === PAYOFF) enterPayoff();
+    updateNav();
+    requestAnimationFrame(drawAll);
+  }
+  function updateNav() {
+    $('backBtn').disabled = cur === 0;
+    $('nextBtn').disabled = cur === scenes.length - 1;
+    $('nextBtn').textContent = (cur === BOARD && bStep < MAXSTEP) ? 'Next step →' : 'Next →';
+  }
+  function next() {
+    if (cur === BOARD && bStep < MAXSTEP) { setBoard(bStep + 1); return; }
+    if (cur < scenes.length - 1) show(cur + 1, false);
+  }
+  function back() {
+    if (cur === BOARD && bStep > 0) { setBoard(bStep - 1); return; }
+    if (cur > 0) show(cur - 1, true);
+  }
+  $('nextBtn').onclick = next;
+  $('backBtn').onclick = back;
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); next(); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); back(); }
+  });
+
+  // gentle idle wobble on the title scene
+  (function idle(now) {
+    if (cur === 0 && !busy) {
+      coins.forEach((c, i) => { c.coin.style.transform = `rotateX(${c.rot}deg) rotateY(${Math.sin(now / 900 + i * 1.4) * 22}deg)`; });
+    }
+    requestAnimationFrame(idle);
+  })(performance.now());
+
+  show(0, false);
+  updateStats();
+})();
+</script>
+</body>
+</html>

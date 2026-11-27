@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snowball Fight · Expected Value</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&family=JetBrains+Mono:wght@500;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sky1:#b9dcf3; --sky2:#eef8ff; --ink:#17324d; --soft:#4f6a85; --ice:#7fb8e0; --ice-d:#3f87bd;
+  --red:#e63946; --red-d:#a5222d; --snow:#fbfdff; --pine:#2f6b4f;
+  --board:#233a2f; --chalk:#f3f1e6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:linear-gradient(180deg,var(--sky1) 0%,var(--sky2) 70%,#ffffff 100%);color:var(--ink);font-family:'Nunito',system-ui,sans-serif;overflow:hidden}
+button{font:inherit;cursor:pointer}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto 1fr auto;height:100vh}
+header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:12px 28px}
+header a{color:var(--soft);text-decoration:none;font-weight:800}
+header a:hover{color:var(--ink)}
+.ep{font-family:'Fredoka',sans-serif;color:var(--soft);font-size:19px;font-weight:600}
+.ep b{color:var(--red);font-weight:700}
+.ghost{background:rgba(255,255,255,.6);border:2px solid var(--ice);color:var(--ink);border-radius:999px;padding:5px 14px;font-size:14px;font-weight:700}
+
+/* ---------- yard ---------- */
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;gap:12px;padding:0 14px}
+#yard{width:min(44vw,620px);height:auto;display:block;border-radius:22px;box-shadow:0 14px 30px rgba(23,50,77,.25);border:4px solid #fff}
+#arm{transform-box:fill-box;transform-origin:0% 50%}
+#hat{transform-box:fill-box;transform-origin:50% 50%}
+#yard .flake{fill:#fff;opacity:.85;animation:fall linear infinite}
+@keyframes fall{from{transform:translateY(-20px)}to{transform:translateY(380px)}}
+.counter{font-family:'Fredoka',sans-serif;font-weight:600;font-size:clamp(22px,2.4vw,34px);min-height:1.35em;text-align:center}
+.counter .hit{color:var(--red)}
+.counter .hl{background:#fff;border-radius:10px;padding:0 10px;box-shadow:0 3px 0 var(--ice)}
+.tape{width:min(44vw,620px);min-height:112px;background:rgba(255,255,255,.85);border:3px solid #fff;border-radius:16px;padding:8px 10px;
+  display:flex;flex-wrap:wrap;align-content:flex-start;gap:5px 4px;box-shadow:0 6px 16px rgba(23,50,77,.15)}
+.tape .lab{width:100%;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--soft);font-weight:800;display:flex;justify-content:space-between}
+.round{display:flex;gap:3px;padding:3px 4px;border-radius:999px;background:#e3f1fb;align-items:center}
+.round.open{outline:2px dashed var(--ice)}
+.round .len{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;color:var(--ice-d);padding:0 3px 0 2px}
+.sb{width:18px;height:18px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 30%,#fff 0%,#e6f1fa 70%,#c7dbea 100%);border:2px solid #a9c8df}
+.sb.hit{border-color:var(--red);background:radial-gradient(circle at 50% 50%,var(--red) 0 3px,#fff 4px 100%)}
+.sb.new{animation:drop .25s ease}
+@keyframes drop{from{transform:translateY(-8px);opacity:0}}
+
+/* ---------- panel / scenes ---------- */
+.panel{position:relative;padding:10px 44px 10px 12px;min-height:0;display:flex;align-items:center}
+.scene{display:none;width:100%}
+.scene.active{display:block;animation:fadeIn .45s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.kicker{font-family:'Fredoka',sans-serif;font-weight:700;color:var(--red);font-size:16px;letter-spacing:.12em;margin-bottom:10px;text-transform:uppercase}
+h1.q{font-family:'Fredoka',sans-serif;font-weight:600;font-size:clamp(28px,3.2vw,50px);line-height:1.15;margin:0 0 20px}
+h1.q2{font-size:clamp(22px,2.4vw,36px);line-height:1.3;margin:0;font-weight:700;color:var(--soft)}
+h1.q2 em{font-style:normal;color:var(--ink);border-bottom:5px solid var(--red)}
+h2{font-family:'Fredoka',sans-serif;font-weight:600;font-size:clamp(24px,2.5vw,38px);line-height:1.2;margin:0 0 20px}
+.r{color:var(--red)}
+.lead{font-size:clamp(17px,1.5vw,22px);line-height:1.5;color:var(--soft);margin:0 0 18px}
+.lead b{color:var(--ink)}
+
+.choices{display:flex;flex-wrap:wrap;gap:14px;margin:8px 0 22px}
+.choice{background:#fff;border:3px solid var(--ice);color:var(--ink);border-radius:999px;padding:12px 34px;font-family:'Fredoka',sans-serif;font-size:clamp(24px,2.3vw,34px);font-weight:600;transition:.15s}
+.choice:hover{border-color:var(--red)}
+.choice.on{background:var(--red);border-color:var(--red);color:#fff;transform:translateY(-3px)}
+
+.go{background:var(--red);color:#fff;border:none;border-radius:999px;padding:14px 38px;font-family:'Fredoka',sans-serif;font-weight:600;font-size:clamp(20px,2vw,28px);box-shadow:0 5px 0 var(--red-d)}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 var(--red-d)}
+.go:disabled,.btns button:disabled{opacity:.4;cursor:default}
+.strip{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 16px;min-height:42px;align-items:center}
+.strip .t{font-size:14px;color:var(--soft);font-weight:800;margin-right:4px}
+.chip{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:18px;padding:6px 12px;border-radius:999px;background:#fff;border:2px solid var(--ice-d);color:var(--ice-d);animation:fadeIn .3s}
+.note{font-size:clamp(16px,1.4vw,20px);color:var(--soft);line-height:1.5;margin:0;transition:opacity .4s}
+.note b{color:var(--ink)}
+.hidden{opacity:0}
+
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px;align-items:center}
+.btns button{background:#fff;color:var(--ink);border:3px solid var(--ice);border-radius:999px;padding:7px 18px;font-weight:800;font-size:18px}
+.btns button:not(.ghost):hover:not(:disabled){border-color:var(--red);color:var(--red)}
+.btns .ghost{font-size:14px;border-width:2px;padding:6px 15px;margin-left:auto}
+.stats{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:10px;margin-bottom:12px}
+.stats>div{background:#fff;border-radius:14px;padding:9px 14px;box-shadow:0 3px 0 #cfe4f3}
+.slab{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--soft);margin-bottom:3px;font-weight:800}
+.val{font-size:clamp(20px,2vw,30px);font-weight:700;font-variant-numeric:tabular-nums;font-family:'JetBrains Mono',monospace}
+.stats .avg{background:var(--red);color:#fff;box-shadow:0 3px 0 var(--red-d)} .stats .avg .slab{color:#ffd9dc}
+.longrow{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;margin-bottom:10px}
+canvas{width:100%;height:min(27vh,240px);display:block;background:#fff;border-radius:14px;box-shadow:0 3px 0 #cfe4f3}
+.hist{background:#fff;border-radius:14px;box-shadow:0 3px 0 #cfe4f3;padding:8px 10px 6px;display:flex;flex-direction:column;height:min(27vh,240px)}
+.hist .ht{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--soft);font-weight:800;margin-bottom:4px;display:flex;justify-content:space-between}
+.hist .ht .tail{color:var(--red);letter-spacing:.04em;text-transform:none;font-size:12px}
+.bars{flex:1;display:flex;gap:3px;align-items:flex-end;min-height:0}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bar .fill{width:100%;background:var(--ice-d);border-radius:4px 4px 0 0;height:0;transition:height .15s}
+.bar.tailbar .fill{background:var(--red)}
+.bar .nm{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;margin-top:3px}
+
+/* ---------- chalkboard (shared look across episodes) ---------- */
+.board{background:var(--board);border:10px solid #6b4a2b;border-radius:8px;padding:18px 28px 16px;
+  box-shadow:inset 0 0 60px rgba(0,0,0,.45),0 10px 30px rgba(0,0,0,.25);
+  font-family:'Kalam',cursive;color:var(--chalk);min-height:330px}
+.bl{font-size:clamp(22px,2.1vw,32px);margin:6px 0}
+.bl .aside{font-size:.62em;opacity:.75;margin-left:12px}
+.rv{opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
+.rv.on{opacity:1;transform:none}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1;font-size:.78em;margin:0 3px}
+.frac span:first-child{border-bottom:2px solid var(--chalk);padding:0 4px 2px}
+.frac span:last-child{padding-top:2px}
+.ruleline{display:inline-block;border:2px dashed rgba(243,241,230,.6);border-radius:8px;padding:2px 14px}
+.circ{display:inline-block;border:3px solid #ffd877;border-radius:50%;padding:0 12px;transform:rotate(-4deg);color:#ffd877}
+.cap{margin-top:14px;font-size:clamp(16px,1.45vw,20px);line-height:1.5;color:var(--soft);min-height:4.5em}
+.cap b{color:var(--ink)}
+
+/* ---------- payoff ---------- */
+.bigline{font-family:'Fredoka',sans-serif;font-weight:600;font-size:clamp(22px,2.3vw,34px);margin:0 0 10px;line-height:1.25}
+.bigline .hl{background:#fff;border-radius:10px;padding:0 8px;box-shadow:0 3px 0 var(--ice)}
+#chart2{height:min(22vh,200px);margin-bottom:10px}
+.slow{background:#fff;border-radius:14px;box-shadow:0 3px 0 #cfe4f3;padding:10px 14px;display:grid;grid-template-columns:1.3fr 1fr;gap:14px;align-items:center}
+.slow h3{margin:0 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+.slow table{border-collapse:collapse;font-family:'JetBrains Mono',monospace;font-size:clamp(12px,1.05vw,15px);width:100%}
+.slow th{text-align:right;color:var(--soft);font-weight:700;border-bottom:2px solid var(--ink);padding:2px 6px}
+.slow td{text-align:right;padding:1px 6px}
+.slow td:last-child{color:var(--red);font-weight:700}
+.total .num{font-family:'Fredoka',sans-serif;font-weight:700;font-size:clamp(34px,3.6vw,54px);line-height:1}
+.total .sub{font-size:13px;color:var(--soft);margin:4px 0 8px}
+.track{height:14px;border:2px solid var(--ink);border-radius:8px;position:relative;overflow:hidden;background:#e3f1fb}
+.track .fill{position:absolute;inset:0 auto 0 0;width:0;background:var(--red)}
+.tick4{display:flex;justify-content:space-between;font-size:12px;color:var(--soft);font-weight:800;margin-top:2px}
+
+/* ---------- footer ---------- */
+footer{grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:22px;padding:10px 28px 16px}
+.nav{background:#fff;border:3px solid var(--ice);color:var(--ink);border-radius:999px;padding:8px 22px;font-weight:800;font-size:16px}
+.nav:disabled{opacity:.35;cursor:default}
+.nav.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+.dots{display:flex;gap:9px}
+.dot{width:11px;height:11px;border-radius:50%;background:#fff;border:2px solid var(--ice);padding:0}
+.dot.on{background:var(--red);border-color:var(--red);transform:scale(1.25)}
+
+@media (max-width:860px){
+  body{overflow:auto}
+  .app{display:block;height:auto}
+  header{padding:10px 16px}
+  .ep{display:none}
+  #yard,.tape{width:94vw}
+  .panel{padding:10px 18px 20px}
+  footer{position:sticky;bottom:0;background:rgba(238,248,255,.96);gap:12px;padding:10px}
+  .stats{grid-template-columns:1fr 1fr}
+  .stats .avg{grid-column:1/-1}
+  .longrow,.slow{grid-template-columns:1fr}
+  .board{padding:12px;border-width:7px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <a href="../index.html">← All episodes</a>
+    <div class="ep">Winter · <b>Snowball Fight</b></div>
+    <button id="soundBtn" class="ghost">Sound: on</button>
+  </header>
+
+  <div class="stage">
+    <svg id="yard" viewBox="0 0 600 340" aria-label="A snowy yard: you throw snowballs at a snowman">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fc3e8"/><stop offset="1" stop-color="#dff0fb"/></linearGradient>
+        <radialGradient id="ballG" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".7" stop-color="#e9f3fb"/><stop offset="1" stop-color="#b8d2e6"/></radialGradient>
+        <radialGradient id="bodyG" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#ffffff"/><stop offset=".75" stop-color="#eef6fc"/><stop offset="1" stop-color="#c9dfee"/></radialGradient>
+      </defs>
+      <rect width="600" height="340" fill="url(#sky)"/>
+      <!-- distant pines -->
+      <g fill="#5f8f7a" opacity=".55">
+        <path d="M30 250 L55 180 L80 250 Z"/><path d="M70 250 L100 165 L130 250 Z"/><path d="M500 250 L525 175 L550 250 Z"/><path d="M545 250 L572 190 L600 250 Z"/><path d="M250 250 L270 200 L290 250 Z"/>
+      </g>
+      <path d="M0 250 Q150 232 300 246 T600 240 V340 H0 Z" fill="#f7fbff"/>
+      <path d="M0 270 Q200 258 380 272 T600 266" fill="none" stroke="#d7e8f5" stroke-width="3"/>
+      <!-- the thrower -->
+      <g id="kid">
+        <ellipse cx="78" cy="292" rx="34" ry="6" fill="#c9dfee"/>
+        <rect x="62" y="226" width="32" height="56" rx="12" fill="#2b5d8a"/>
+        <rect x="64" y="278" width="11" height="14" rx="3" fill="#17324d"/><rect x="81" y="278" width="11" height="14" rx="3" fill="#17324d"/>
+        <circle cx="78" cy="210" r="17" fill="#f3d2b5"/>
+        <path d="M61 206 Q78 182 95 206 Z" fill="#e63946"/><circle cx="78" cy="186" r="5" fill="#fff"/>
+        <rect x="64" y="224" width="30" height="7" rx="3" fill="#e63946"/><rect x="84" y="228" width="7" height="20" rx="3" fill="#e63946"/>
+        <g id="arm"><rect x="88" y="232" width="26" height="9" rx="4.5" fill="#2b5d8a"/><circle cx="114" cy="236" r="6" fill="#e63946"/></g>
+      </g>
+      <!-- snowman target -->
+      <g id="snowman">
+        <ellipse cx="470" cy="296" rx="50" ry="8" fill="#c9dfee"/>
+        <circle cx="470" cy="258" r="40" fill="url(#bodyG)" stroke="#b8d2e6" stroke-width="2"/>
+        <circle cx="470" cy="198" r="29" fill="url(#bodyG)" stroke="#b8d2e6" stroke-width="2"/>
+        <circle cx="470" cy="192" r="3" fill="#17324d"/><circle cx="470" cy="206" r="3" fill="#17324d"/>
+        <path d="M444 186 L420 176 M496 186 L522 172 M522 172 L530 166 M522 172 L532 176" stroke="#7a5230" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="470" cy="150" r="22" fill="url(#bodyG)" stroke="#b8d2e6" stroke-width="2"/>
+        <circle cx="462" cy="145" r="2.6" fill="#17324d"/><circle cx="478" cy="145" r="2.6" fill="#17324d"/>
+        <path d="M470 151 L488 155 L470 157 Z" fill="#f08a24"/>
+        <path d="M454 172 Q470 182 486 172 L486 178 Q470 186 454 178 Z" fill="#e63946"/>
+      </g>
+      <g id="hat">
+        <rect x="448" y="126" width="44" height="6" rx="2" fill="#17324d"/>
+        <rect x="455" y="100" width="30" height="28" rx="3" fill="#17324d"/>
+        <rect x="455" y="118" width="30" height="5" fill="#e63946"/>
+      </g>
+      <g id="flakes"></g>
+      <g id="puffs"></g>
+      <circle id="ball" cx="114" cy="230" r="9" fill="url(#ballG)" stroke="#a9c8df" stroke-width="1.5"/>
+      <text id="callout" x="300" y="64" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="44" fill="#e63946" opacity="0">THWUMP!</text>
+    </svg>
+    <div class="counter" id="counter">&nbsp;</div>
+    <div class="tape" id="tape"><div class="lab"><span>Every throw, grouped into rounds</span><span id="tapeInfo"></span></div></div>
+  </div>
+
+  <main class="panel">
+    <!-- 0 -->
+    <section class="scene">
+      <div class="kicker">The question</div>
+      <h1 class="q">In a snowball fight, you hit your target <span class="r">1 throw out of every 4</span>. You keep throwing until you land a hit.</h1>
+      <h1 class="q2">What's the <em>expected number of throws</em>?</h1>
+    </section>
+
+    <!-- 1 -->
+    <section class="scene">
+      <div class="kicker">Gut check</div>
+      <h2>No math yet. On average, how many throws does it take to finally hit the snowman?</h2>
+      <div class="choices">
+        <button class="choice">2</button>
+        <button class="choice">3</button>
+        <button class="choice">4</button>
+        <button class="choice">8</button>
+      </div>
+      <p class="lead">Lock in a guess. We'll check it at the end.</p>
+    </section>
+
+    <!-- 2 -->
+    <section class="scene">
+      <div class="kicker">One round</div>
+      <h2>Keep throwing until one <span class="r">hits</span>. Count the throws.</h2>
+      <button id="playOne" class="go">Start throwing</button>
+      <div class="strip" id="strip"><span class="t">Throws each round:</span></div>
+      <p class="note hidden" id="oneNote">Sometimes the first throw hits. Sometimes you're out there for <b>8 or 9</b> throws. One round is impossible to predict.</p>
+    </section>
+
+    <!-- 3 -->
+    <section class="scene">
+      <div class="kicker">The long run</div>
+      <h2>Now play a <span class="r">lot</span> of rounds. Watch the average.</h2>
+      <div class="btns">
+        <button data-n="100">×100 rounds</button>
+        <button data-n="1000">×1,000</button>
+        <button data-n="5000">×5,000</button>
+        <button id="reset" class="ghost">Reset</button>
+      </div>
+      <div class="stats">
+        <div><span class="slab">Rounds</span><span class="val" id="sN">0</span></div>
+        <div><span class="slab">Total throws</span><span class="val" id="sThrows">0</span></div>
+        <div class="avg"><span class="slab">Avg throws per round</span><span class="val" id="sAvg">—</span></div>
+      </div>
+      <div class="longrow">
+        <canvas id="chart1"></canvas>
+        <div class="hist"><div class="ht"><span>How long rounds took</span><span class="tail">← long tail →</span></div><div class="bars" id="bars"></div></div>
+      </div>
+      <p class="note">Average = total throws ÷ rounds. Most rounds end fast, but the <b>long tail</b> (that red 12+ bar) keeps pulling the average up.</p>
+    </section>
+
+    <!-- 4 -->
+    <section class="scene">
+      <div class="kicker">On paper</div>
+      <div class="board">
+        <div class="bl rv" data-s="1">Success: a hit. &nbsp; p = <span class="frac"><span>1</span><span>4</span></span> <span class="aside">one hit in four throws</span></div>
+        <div class="bl rv" data-s="2">Picture 400 throws: &nbsp; 400 · <span class="frac"><span>1</span><span>4</span></span> = 100 hits</div>
+        <div class="bl rv" data-s="3">Each hit ends a round: &nbsp; 400 ÷ 100 = 4 throws per round</div>
+        <div class="bl rv" data-s="4" style="margin-top:14px"><span class="ruleline">expected tries until a success = <span class="frac"><span>1</span><span>p</span></span></span></div>
+        <div class="bl rv" data-s="5" style="margin-top:10px">E = 1 ÷ <span class="frac"><span>1</span><span>4</span></span> = <span class="circ">4 throws</span> <span class="aside">flip 1/4 over</span></div>
+      </div>
+      <div class="cap" id="cap"></div>
+    </section>
+
+    <!-- 5 -->
+    <section class="scene">
+      <div class="kicker">The payoff</div>
+      <p class="bigline">The board said <span class="r">4 throws</span>. The yard says <span class="hl" id="pAvg">—</span>.</p>
+      <canvas id="chart2"></canvas>
+      <div class="slow">
+        <div>
+          <h3>Check it the slow way: a row for every length</h3>
+          <table>
+            <thead><tr><th>X throws</th><th>p(X)</th><th>X · p(X)</th><th>running total</th></tr></thead>
+            <tbody id="slowRows"></tbody>
+          </table>
+        </div>
+        <div class="total">
+          <div class="num" id="slowTotal">0</div>
+          <div class="sub" id="slowSub">running total</div>
+          <div class="track"><div class="fill" id="slowFill"></div></div>
+          <div class="tick4"><span>0</span><span>4</span></div>
+        </div>
+      </div>
+      <p class="note" id="pGuess" style="margin-top:8px"></p>
+    </section>
+  </main>
+
+  <footer>
+    <button class="nav" id="backBtn">← Back</button>
+    <div class="dots" id="dots"></div>
+    <button class="nav primary" id="nextBtn">Next →</button>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const P = 1 / 4, EV = 4;
+  const NS = 'http://www.w3.org/2000/svg';
+
+  // ---------- falling snow ----------
+  for (let i = 0; i < 36; i++) {
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('class', 'flake');
+    c.setAttribute('cx', Math.random() * 600); c.setAttribute('cy', -10 - Math.random() * 30);
+    c.setAttribute('r', 1 + Math.random() * 2.2);
+    c.style.animationDuration = (5 + Math.random() * 7) + 's';
+    c.style.animationDelay = (-Math.random() * 12) + 's';
+    $('flakes').appendChild(c);
+  }
+
+  // ---------- sound ----------
+  let actx = null, soundOn = true;
+  function ctx() { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); return actx; }
+  function tone(freq, dur, vol, when, type) {
+    if (!soundOn) return;
+    try {
+      const a = ctx(), t0 = a.currentTime + (when || 0);
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g).connect(a.destination);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch (e) {}
+  }
+  function noise(dur, vol, freq) {
+    if (!soundOn) return;
+    try {
+      const a = ctx(), len = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2);
+      const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+      f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol;
+      s.buffer = buf; s.connect(f).connect(g).connect(a.destination); s.start();
+    } catch (e) {}
+  }
+  const whoosh = () => noise(0.25, 0.12, 1800);
+  const poof = () => noise(0.2, 0.25, 700);
+  const thump = () => { tone(110, 0.25, 0.25, 0, 'sine'); noise(0.15, 0.3, 500); [660, 880].forEach((f, i) => tone(f, 0.15, 0.05, 0.12 + i * 0.08, 'triangle')); };
+  $('soundBtn').onclick = () => { soundOn = !soundOn; $('soundBtn').textContent = 'Sound: ' + (soundOn ? 'on' : 'off'); };
+
+  // ---------- throwing ----------
+  const ball = $('ball'), hat = $('hat'), callout = $('callout');
+  const HAND = [114, 230];
+  const setBall = (x, y) => { ball.setAttribute('cx', x); ball.setAttribute('cy', y); };
+  const bez = (a, b, c, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c;
+  let hatOff = false;
+  function resetHat() {
+    if (!hatOff) return;
+    hatOff = false;
+    hat.getAnimations().forEach(a => a.cancel());
+    hat.animate([{ transform: 'translateY(-60px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'ease-out' });
+  }
+  function knockHat() {
+    hatOff = true;
+    hat.animate([
+      { transform: 'translate(0,0) rotate(0deg)' },
+      { transform: 'translate(40px,-70px) rotate(70deg)', offset: .4 },
+      { transform: 'translate(85px,150px) rotate(200deg)' }
+    ], { duration: 800, easing: 'ease-in', fill: 'forwards' });
+  }
+  function puffAt(x, y, big) {
+    const g = $('puffs');
+    for (let i = 0; i < (big ? 12 : 8); i++) {
+      const c = document.createElementNS(NS, 'circle');
+      c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', 3 + Math.random() * 3);
+      c.setAttribute('fill', '#fff'); c.setAttribute('stroke', '#cfe1ef');
+      g.appendChild(c);
+      const a = Math.random() * Math.PI - Math.PI, d = 14 + Math.random() * (big ? 34 : 22);
+      c.animate([{ transform: 'translate(0,0)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d}px)`, opacity: 0 }], { duration: 600, easing: 'ease-out' }).onfinish = () => c.remove();
+    }
+  }
+  function flashCallout(txt) {
+    callout.textContent = txt;
+    callout.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none', offset: .2 }, { opacity: 1, offset: .75 }, { opacity: 0 }], { duration: 1000 });
+  }
+  function throwBall(hit, done) {
+    ball.style.opacity = 1;
+    setBall(...HAND);
+    $('arm').animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(-40deg)' }, { transform: 'rotate(0deg)' }], { duration: 260 });
+    whoosh();
+    let to, ctrl;
+    if (hit) { to = [470, 140]; ctrl = [290, -20]; }
+    else {
+      const kind = Math.random();
+      if (kind < .4) { to = [360 + Math.random() * 40, 278]; ctrl = [240, 60]; }          // short
+      else if (kind < .75) { to = [545 + Math.random() * 30, 262]; ctrl = [320, -40]; }    // long, past the snowman
+      else { to = [470, 60 - Math.random() * 20]; ctrl = [280, -40]; }                       // sails over his head
+    }
+    const t0 = performance.now(), ms = 700;
+    (function frame(now) {
+      const k = Math.min(1, (now - t0) / ms);
+      setBall(bez(HAND[0], ctrl[0], to[0], k), bez(HAND[1], ctrl[1], to[1], k));
+      if (k < 1) { requestAnimationFrame(frame); return; }
+      ball.style.opacity = 0;
+      if (hit) { puffAt(470, 140, true); knockHat(); thump(); flashCallout('THWUMP!'); }
+      else if (to[1] < 100) { poof(); }
+      else { puffAt(to[0], to[1], false); poof(); }
+      setTimeout(done, 200);
+    })(t0);
+  }
+
+  // ---------- tape ----------
+  const tape = $('tape');
+  let openRound = null;
+  const MAXTAPE = 72;
+  const tapeCount = () => tape.querySelectorAll('.sb').length;
+  function addToTape(hit, animate) {
+    if (!openRound) {
+      openRound = document.createElement('div');
+      openRound.className = 'round open';
+      tape.appendChild(openRound);
+    }
+    const d = document.createElement('div');
+    d.className = 'sb' + (hit ? ' hit' : '') + (animate ? ' new' : '');
+    openRound.appendChild(d);
+    if (hit) {
+      const len = document.createElement('span');
+      len.className = 'len'; len.textContent = openRound.querySelectorAll('.sb').length;
+      openRound.appendChild(len);
+      openRound.classList.remove('open');
+      openRound = null;
+    }
+    while (tapeCount() > MAXTAPE) {
+      const first = tape.querySelector('.round');
+      if (!first || first === openRound) break;
+      first.remove();
+    }
+  }
+  function clearTape() { tape.querySelectorAll('.round').forEach(r => r.remove()); openRound = null; }
+
+  // ---------- stats ----------
+  const st = { rounds: 0, throws: 0, hist: [], lens: new Array(12).fill(0) };
+  function recordRound(len) {
+    st.rounds++; st.throws += len; st.hist.push(st.throws / st.rounds);
+    st.lens[Math.min(len, 12) - 1]++;
+  }
+  const barEls = [];
+  for (let k = 1; k <= 12; k++) {
+    const d = document.createElement('div');
+    d.className = 'bar' + (k === 12 ? ' tailbar' : '');
+    d.innerHTML = `<div class="fill"></div><div class="nm">${k === 12 ? '12+' : k}</div>`;
+    $('bars').appendChild(d); barEls.push(d);
+  }
+  function updateStats() {
+    $('sN').textContent = st.rounds.toLocaleString();
+    $('sThrows').textContent = st.throws.toLocaleString();
+    const a = st.rounds ? (st.throws / st.rounds).toFixed(2) : '—';
+    $('sAvg').textContent = a;
+    $('pAvg').textContent = a;
+    $('tapeInfo').textContent = st.rounds ? st.rounds.toLocaleString() + ' rounds so far' : '';
+    const mx = Math.max(1, ...st.lens);
+    barEls.forEach((b, i) => b.querySelector('.fill').style.height = (st.lens[i] / mx * 100) + '%');
+    drawAll();
+  }
+
+  // ---------- one round, throw by throw ----------
+  let busy = false;
+  const strip = $('strip');
+  $('playOne').onclick = () => {
+    if (busy) return;
+    busy = true; setControls();
+    resetHat();
+    let n = 0;
+    (function step() {
+      const hit = Math.random() < P;
+      n++;
+      $('counter').innerHTML = `Throw ${n}…`;
+      throwBall(hit, () => {
+        addToTape(hit, true);
+        if (hit) {
+          $('counter').innerHTML = `Throw ${n}: <span class="hit">HIT!</span> &nbsp;Round over in <span class="hl">${n} throw${n > 1 ? 's' : ''}</span>`;
+          recordRound(n); updateStats();
+          const c = document.createElement('div');
+          c.className = 'chip'; c.textContent = n;
+          strip.appendChild(c);
+          while (strip.querySelectorAll('.chip').length > 14) strip.querySelector('.chip').remove();
+          if (strip.querySelectorAll('.chip').length >= 3) $('oneNote').classList.remove('hidden');
+          busy = false; setControls();
+        } else {
+          $('counter').textContent = `Throw ${n}: miss. Keep throwing…`;
+          setTimeout(step, 380);
+        }
+      });
+    })();
+  };
+
+  // ---------- bursts ----------
+  let afterBurst = null, recent = [], addFast = [];
+  function playRound() {
+    const throwsArr = [];
+    let hit;
+    do { hit = Math.random() < P; throwsArr.push(hit); } while (!hit);
+    addFast.push(throwsArr);
+    return throwsArr.length;
+  }
+  function burst(n, dur, done) {
+    if (busy) return;
+    busy = true; setControls();
+    resetHat();
+    const t0 = performance.now();
+    let made = 0, lastFx = 0;
+    function frame(now) {
+      const k = Math.max(0, Math.min(1, (now - t0) / dur));
+      const want = Math.floor(n * (k < 1 ? Math.pow(k, 1.3) : 1));
+      addFast = [];
+      while (made < want) { recordRound(playRound()); made++; }
+      if (addFast.length) {
+        recent.push(...addFast);
+        const keep = []; let cnt = 0;
+        for (let r = recent.length - 1; r >= 0 && cnt + recent[r].length <= MAXTAPE; r--) { keep.unshift(recent[r]); cnt += recent[r].length; }
+        recent = keep;
+        clearTape(); keep.forEach(rd => rd.forEach(h => addToTape(h, false)));
+      }
+      if (now - lastFx > 110 && k < 1) {           // fast-forward flurry of snowballs
+        lastFx = now;
+        ball.style.opacity = 1;
+        setBall(140 + Math.random() * 400, 60 + Math.random() * 200);
+        if (Math.random() < .3) puffAt(380 + Math.random() * 180, 150 + Math.random() * 120, false);
+      }
+      updateStats();
+      $('counter').innerHTML = `${st.rounds.toLocaleString()} rounds · <span class="hl">${(st.throws / Math.max(1, st.rounds)).toFixed(2)} throws each</span>`;
+      if (k < 1) { requestAnimationFrame(frame); return; }
+      ball.style.opacity = 0;
+      busy = false; setControls();
+      const cb = done || afterBurst; afterBurst = null;
+      if (cb) cb();
+    }
+    requestAnimationFrame(frame);
+  }
+  const durFor = n => (n <= 100 ? 2000 : n <= 1000 ? 3000 : 4200);
+  document.querySelectorAll('.btns button[data-n]').forEach(b => {
+    b.onclick = () => { const n = +b.dataset.n; burst(n, durFor(n)); };
+  });
+  $('reset').onclick = () => {
+    if (busy) return;
+    st.rounds = 0; st.throws = 0; st.hist = []; st.lens.fill(0);
+    strip.querySelectorAll('.chip').forEach(c => c.remove()); $('oneNote').classList.add('hidden');
+    clearTape(); recent = []; $('counter').innerHTML = '&nbsp;';
+    resetHat();
+    updateStats();
+  };
+  function setControls() {
+    $('playOne').disabled = busy;
+    document.querySelectorAll('.btns button').forEach(b => b.disabled = busy);
+  }
+
+  // ---------- chart ----------
+  let targetProg = 0;
+  const YMAX = 8;
+  function drawChart(cv, showTarget) {
+    const w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return;
+    const dpr = window.devicePixelRatio || 1;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    }
+    const c = cv.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, w, h);
+    const L = 34, Rr = 12, T = 10, B = 24, pw = w - L - Rr, ph = h - T - B;
+    const y = v => T + ph * (1 - v / YMAX);
+    c.font = '700 12px JetBrains Mono, monospace';
+    c.textBaseline = 'middle';
+    for (let v = 0; v <= YMAX; v += 2) {
+      c.strokeStyle = 'rgba(23,50,77,.10)'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(L, y(v)); c.lineTo(L + pw, y(v)); c.stroke();
+      c.fillStyle = '#4f6a85'; c.textAlign = 'right'; c.fillText(v, L - 8, y(v));
+    }
+    const n = st.hist.length, xmax = Math.max(10, n);
+    c.fillStyle = '#4f6a85';
+    c.textAlign = 'right'; c.fillText(xmax.toLocaleString() + ' rounds', L + pw, h - 9);
+    c.textAlign = 'left'; c.fillText('0', L, h - 9);
+    if (showTarget && targetProg > 0) {
+      c.save();
+      c.strokeStyle = '#17324d'; c.lineWidth = 2.5; c.setLineDash([8, 6]);
+      c.beginPath(); c.moveTo(L, y(EV)); c.lineTo(L + pw * targetProg, y(EV)); c.stroke();
+      c.restore();
+      if (targetProg >= 1) {
+        c.fillStyle = '#17324d'; c.font = '800 14px Nunito, sans-serif'; c.textAlign = 'right';
+        c.fillText('1/p = 4', L + pw - 4, y(EV) - 14);
+      }
+    }
+    if (!n) return;
+    c.save(); c.beginPath(); c.rect(L, T, pw + Rr, ph); c.clip();
+    const step = Math.max(1, Math.floor(n / (pw * 1.5)));
+    c.strokeStyle = '#e63946'; c.lineWidth = 2.5; c.lineJoin = 'round';
+    c.beginPath();
+    for (let i = 0; i < n; i += step) {
+      const x = L + pw * (i + 1) / xmax, v = Math.min(YMAX + 1, st.hist[i]);
+      i === 0 ? c.moveTo(x, y(v)) : c.lineTo(x, y(v));
+    }
+    const xl = L + pw * n / xmax, yl = y(Math.min(YMAX, st.hist[n - 1]));
+    c.lineTo(xl, yl); c.stroke();
+    c.fillStyle = '#e63946'; c.beginPath(); c.arc(xl, yl, 5, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+  function drawAll() { drawChart($('chart1'), false); drawChart($('chart2'), true); }
+  window.addEventListener('resize', drawAll);
+
+  // ---------- chalkboard steps ----------
+  const MAXSTEP = 5;
+  const CAPS = [
+    "Same question, now on paper. Listing every possible number of throws would never end, so we use the long-run idea instead. Click <b>Next</b> for each step.",
+    "<b>Step 1 · Find p, the chance of success on one throw.</b> You hit 1 throw out of every 4, so p = 1/4.",
+    "<b>Step 2 · Picture lots of throws.</b> Say 400. A quarter of them hit, so about 100 hits.",
+    "<b>Step 3 · Each hit ends one round.</b> 400 throws made about 100 rounds, so each round took about 400 ÷ 100 = 4 throws.",
+    "<b>Step 4 · That's the rule.</b> The 4 is just 1/4 flipped over. Expected tries until the first success = 1/p.",
+    "<b>Step 5 · Use it.</b> p = 1/4, so E = 1 ÷ 1/4 = <b>4 throws</b>. (The 1/p rule is only for 'keep trying until it happens' questions.)"
+  ];
+  let bStep = 0;
+  const rvs = [...document.querySelectorAll('.board .rv')];
+  function setBoard(s) {
+    bStep = s;
+    rvs.forEach(el => el.classList.toggle('on', +el.dataset.s <= s));
+    $('cap').innerHTML = CAPS[s];
+    updateNav();
+  }
+
+  // ---------- gut check ----------
+  let guess = null;
+  document.querySelectorAll('.choice').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('.choice').forEach(x => x.classList.toggle('on', x === b));
+      guess = b.textContent;
+    };
+  });
+
+  // ---------- payoff: chart + the slow way ----------
+  let slowTimer = null;
+  function runSlowWay() {
+    clearTimeout(slowTimer);
+    const body = $('slowRows'); body.innerHTML = '';
+    let k = 0, total = 0;
+    const SHOW = 5, LAST = 60;
+    (function nextRow() {
+      k++;
+      const p = Math.pow(3 / 4, k - 1) / 4, term = k * p;
+      total += term;
+      const row = `<td>${k}</td><td>${p.toFixed(3)}</td><td>${term.toFixed(3)}</td><td>${total.toFixed(3)}</td>`;
+      if (k <= SHOW) {
+        const tr = document.createElement('tr'); tr.innerHTML = row; body.appendChild(tr);
+      } else {
+        let tr = body.querySelector('tr.tail');
+        if (!tr) {
+          const dots = document.createElement('tr');
+          dots.innerHTML = '<td>…</td><td>…</td><td>…</td><td>…</td>';
+          body.appendChild(dots);
+          tr = document.createElement('tr'); tr.className = 'tail'; body.appendChild(tr);
+        }
+        tr.innerHTML = row;
+      }
+      $('slowTotal').textContent = total.toFixed(3);
+      $('slowSub').textContent = `running total after ${k} row${k > 1 ? 's' : ''}`;
+      $('slowFill').style.width = Math.min(100, total / EV * 100) + '%';
+      if (k < LAST) slowTimer = setTimeout(nextRow, k <= SHOW ? 600 : 70);
+      else $('slowSub').textContent = `after ${LAST} rows: closer and closer to 4`;
+    })();
+  }
+  function animateTarget() {
+    const t0 = performance.now();
+    (function f(now) {
+      targetProg = Math.max(0, Math.min(1, (now - t0) / 1100));
+      drawAll();
+      if (targetProg < 1) requestAnimationFrame(f);
+    })(t0);
+  }
+  function enterPayoff() {
+    targetProg = 0;
+    $('pGuess').textContent = guess ? `Your gut said ${guess}.` : '';
+    runSlowWay();
+    if (busy) afterBurst = animateTarget;
+    else if (st.rounds < 2000) burst(5000, 4200, animateTarget);
+    else animateTarget();
+  }
+
+  // ---------- navigation ----------
+  const scenes = [...document.querySelectorAll('.scene')];
+  const BOARD = 4, PAYOFF = 5;
+  let cur = 0;
+  scenes.forEach((_, i) => {
+    const d = document.createElement('button');
+    d.className = 'dot'; d.setAttribute('aria-label', 'Scene ' + (i + 1));
+    d.onclick = () => show(i, false);
+    $('dots').appendChild(d);
+  });
+  function show(i, fromBack) {
+    cur = i;
+    scenes.forEach((s, j) => s.classList.toggle('active', j === i));
+    [...$('dots').children].forEach((d, j) => d.classList.toggle('on', j === i));
+    if (i !== PAYOFF) clearTimeout(slowTimer);
+    if (i === BOARD) setBoard(fromBack ? MAXSTEP : 0);
+    if (i === PAYOFF) enterPayoff();
+    updateNav();
+    requestAnimationFrame(drawAll);
+  }
+  function updateNav() {
+    $('backBtn').disabled = cur === 0;
+    $('nextBtn').disabled = cur === scenes.length - 1;
+    $('nextBtn').textContent = (cur === BOARD && bStep < MAXSTEP) ? 'Next step →' : 'Next →';
+  }
+  function next() {
+    if (cur === BOARD && bStep < MAXSTEP) { setBoard(bStep + 1); return; }
+    if (cur < scenes.length - 1) show(cur + 1, false);
+  }
+  function back() {
+    if (cur === BOARD && bStep > 0) { setBoard(bStep - 1); return; }
+    if (cur > 0) show(cur - 1, true);
+  }
+  $('nextBtn').onclick = next;
+  $('backBtn').onclick = back;
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); next(); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); back(); }
+  });
+
+  ball.style.opacity = 0;
+  show(0, false);
+  updateStats();
+})();
+</script>
+</body>
+</html>

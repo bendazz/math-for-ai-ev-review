@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Odd Die · Expected Value</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Space+Grotesk:wght@400;600;700&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0e4a52; --bg2:#0a3a41; --cream:#fbf3e2; --ink:#fbf3e2; --muted:#9cc3c4;
+  --tomato:#ff6b4a; --tomato-d:#c9472b; --sun:#ffc947; --zero:#5d8a8f;
+  --board:#233a2f; --chalk:#f3f1e6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,.025) 0 14px, transparent 14px 28px),
+    radial-gradient(ellipse at 28% 45%, #136470 0%, var(--bg2) 70%);
+  color:var(--ink); font-family:'Space Grotesk',system-ui,sans-serif; overflow:hidden;
+}
+button{font:inherit;cursor:pointer}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto 1fr auto;height:100vh}
+header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:14px 28px}
+header a{color:var(--muted);text-decoration:none;font-weight:600}
+header a:hover{color:var(--ink)}
+.ep{font-family:'Bowlby One',sans-serif;color:var(--muted);font-size:16px;letter-spacing:.03em}
+.ep b{color:var(--tomato);font-weight:400}
+.ghost{background:transparent;border:1px solid rgba(255,255,255,.25);color:var(--muted);border-radius:999px;padding:6px 14px;font-size:14px}
+.ghost:hover{color:var(--ink);border-color:rgba(255,255,255,.55)}
+
+/* ---------- die ---------- */
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;gap:8px}
+:root{--ds:min(17vw,30vh)}
+.scene3d{perspective:1100px;height:calc(var(--ds)*2.1);display:flex;align-items:flex-end;justify-content:center}
+.toss,.tilt,.tumble,.cube{transform-style:preserve-3d}
+.tilt{transform:rotateX(-14deg) rotateY(18deg)}
+.cube{width:var(--ds);height:var(--ds);position:relative}
+.face{position:absolute;inset:0;background:var(--cream);border-radius:17%;
+  display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:15%;gap:4%;
+  box-shadow:inset 0 0 0 calc(var(--ds)*.018) rgba(0,0,0,.18), inset calc(var(--ds)*-.05) calc(var(--ds)*-.06) calc(var(--ds)*.12) rgba(80,50,10,.18);
+  backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.face i{display:block;border-radius:50%;margin:12%}
+.face i.on{background:radial-gradient(circle at 38% 35%,#555 0%,#1a1a1a 60%)}
+.f1{transform:translateZ(calc(var(--ds)/2))}
+.f6{transform:rotateY(180deg) translateZ(calc(var(--ds)/2))}
+.f3{transform:rotateY(90deg) translateZ(calc(var(--ds)/2))}
+.f4{transform:rotateY(-90deg) translateZ(calc(var(--ds)/2))}
+.f2{transform:rotateX(90deg) translateZ(calc(var(--ds)/2))}
+.f5{transform:rotateX(-90deg) translateZ(calc(var(--ds)/2))}
+.core{position:absolute;inset:3%;background:#e6dcc5;border-radius:8%}
+.core.cy{transform:rotateY(90deg)} .core.cx{transform:rotateX(90deg)}
+.f1 i.on{background:radial-gradient(circle at 38% 35%,#ff8e74 0%,#d63c1c 65%)}
+.tumble.go{animation:tumble .5s linear infinite}
+@keyframes tumble{to{transform:rotateX(360deg) rotateY(720deg)}}
+.shadow{width:calc(var(--ds)*1.05);height:calc(var(--ds)*.16);border-radius:50%;background:rgba(0,0,0,.35);filter:blur(6px);margin-top:calc(var(--ds)*.12)}
+.result{font-family:'Bowlby One',sans-serif;font-size:clamp(24px,2.6vw,38px);min-height:1.4em;margin-top:6px;text-align:center}
+.result .pay{color:var(--sun)} .result .nopay{color:var(--muted)}
+.result.flash{animation:flash .6s ease}
+@keyframes flash{0%{transform:scale(.7);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
+.rules{display:flex;gap:8px;margin-top:6px}
+.rule{width:clamp(46px,4.6vw,66px);border-radius:10px;text-align:center;padding:6px 0;border:2px solid transparent;transition:.2s}
+.rule .n{font-family:'Bowlby One',sans-serif;font-size:clamp(18px,1.8vw,26px);display:block}
+.rule .v{font-size:clamp(13px,1.1vw,16px);font-weight:700}
+.rule.win{background:var(--tomato);color:#fff}
+.rule.lose{background:rgba(255,255,255,.08);color:var(--muted)}
+.rule.hit{border-color:var(--sun);transform:translateY(-6px);box-shadow:0 6px 14px rgba(0,0,0,.3)}
+
+/* ---------- panel / scenes ---------- */
+.panel{position:relative;padding:10px 44px 10px 12px;min-height:0;display:flex;align-items:center}
+.scene{display:none;width:100%}
+.scene.active{display:block;animation:fadeIn .45s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.kicker{font-family:'Bowlby One',sans-serif;color:var(--sun);font-size:15px;letter-spacing:.08em;margin-bottom:14px}
+h1.q{font-size:clamp(28px,3.2vw,50px);line-height:1.18;margin:0 0 22px;font-weight:700}
+h1.q2{font-size:clamp(24px,2.6vw,40px);line-height:1.25;margin:0;font-weight:600;color:var(--muted)}
+h1.q2 em{font-style:normal;color:var(--ink);border-bottom:4px solid var(--tomato)}
+h2{font-size:clamp(22px,2.4vw,36px);line-height:1.2;margin:0 0 22px;font-weight:700}
+.t{color:var(--tomato)} .s{color:var(--sun)}
+.lead{font-size:clamp(17px,1.5vw,22px);line-height:1.5;color:var(--muted);margin:0 0 18px}
+.lead b{color:var(--ink)}
+
+.choices{display:flex;flex-wrap:wrap;gap:14px;margin:8px 0 22px}
+.choice{background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.22);color:var(--ink);
+  border-radius:14px;padding:16px 26px;font-size:clamp(22px,2.2vw,32px);font-weight:700;transition:.15s}
+.choice:hover{border-color:var(--sun)}
+.choice.on{background:var(--sun);color:#3a2a00;border-color:var(--sun);transform:translateY(-3px)}
+
+.big{background:var(--tomato);color:#fff;border:none;border-radius:16px;padding:16px 46px;
+  font-family:'Bowlby One',sans-serif;font-size:clamp(22px,2.3vw,32px);box-shadow:0 6px 0 var(--tomato-d);transition:.1s}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 var(--tomato-d)}
+.big:disabled,.btns button:disabled{opacity:.45;cursor:default}
+.strip{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 18px;min-height:46px}
+.chip{font-weight:700;font-size:18px;padding:7px 12px;border-radius:9px;animation:fadeIn .3s}
+.chip small{font-weight:600;opacity:.85;margin-left:6px}
+.chip.win{background:var(--tomato);color:#fff}
+.chip.lose{background:rgba(255,255,255,.1);color:var(--muted)}
+.note{font-size:clamp(16px,1.4vw,20px);color:var(--muted);line-height:1.5;margin:0;transition:opacity .4s}
+.note b{color:var(--ink)}
+.hidden{opacity:0}
+
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+.btns button{background:rgba(255,255,255,.07);color:var(--ink);border:2px solid rgba(255,255,255,.22);border-radius:12px;padding:10px 20px;font-weight:700;font-size:20px}
+.btns button:not(.ghost):hover:not(:disabled){border-color:var(--sun);color:var(--sun)}
+.btns .ghost{font-size:15px;border-width:1px;padding:8px 16px;margin-left:auto;border-radius:999px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:12px;margin-bottom:14px}
+.stats>div{background:rgba(255,255,255,.06);border-radius:14px;padding:12px 16px}
+.lab{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px;font-weight:600}
+.val{font-size:clamp(22px,2.2vw,32px);font-weight:700;font-variant-numeric:tabular-nums}
+.stats .avg{background:rgba(255,201,71,.13);border:1px solid rgba(255,201,71,.45)}
+.stats .avg .val{color:var(--sun)}
+.longrow{display:grid;grid-template-columns:1.6fr 1fr;gap:16px;align-items:end;margin-bottom:12px}
+canvas{width:100%;height:min(28vh,250px);display:block}
+.bars{display:flex;gap:6px;align-items:flex-end;height:min(28vh,250px)}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bar .pct{font-size:12px;font-weight:700;color:var(--muted);margin-bottom:4px;font-variant-numeric:tabular-nums}
+.bar .fill{width:100%;border-radius:5px 5px 0 0;height:0;transition:height .15s}
+.bar .fill.win{background:var(--tomato)} .bar .fill.lose{background:var(--zero)}
+.bar .nm{font-family:'Bowlby One',sans-serif;margin-top:6px;font-size:16px}
+.bar .pp{font-size:12px;color:var(--muted)}
+
+/* ---------- chalkboard (shared look across episodes) ---------- */
+.board{background:var(--board);border:10px solid #6b4a2b;border-radius:8px;padding:18px 28px 16px;
+  box-shadow:inset 0 0 60px rgba(0,0,0,.45),0 10px 30px rgba(0,0,0,.35);
+  font-family:'Kalam',cursive;color:var(--chalk)}
+.space{display:flex;align-items:center;gap:10px;font-size:clamp(22px,2vw,30px);margin-bottom:10px;min-height:1.6em}
+.space .lbl{font-size:.7em;opacity:.8;margin-right:4px}
+.ss{padding:0 10px;border-radius:10px;border:2px solid transparent;transition:background .2s,border-color .2s}
+.ss.lit{border-color:#ffd877;background:rgba(255,216,119,.12)}
+.tbl{display:grid;grid-template-columns:1fr .8fr 1.5fr;row-gap:2px;align-items:center}
+.th{font-size:clamp(22px,2.1vw,32px);font-weight:700;border-bottom:3px solid rgba(243,241,230,.7);padding-bottom:2px;text-align:center}
+.td{font-size:clamp(20px,1.9vw,29px);text-align:center;padding:1px 0;border-radius:8px;transition:background .2s}
+.td small{font-size:.55em;opacity:.75;margin-left:6px}
+.td.rowhl{background:rgba(255,255,255,.08)}
+.rv{opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
+.rv.on{opacity:1;transform:none}
+.rv.d1.on{transition-delay:.5s} .rv.d2.on{transition-delay:1s} .rv.d3.on{transition-delay:1.5s}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1;font-size:.78em;margin:0 3px}
+.frac span:first-child{border-bottom:2px solid var(--chalk);padding:0 4px 2px}
+.frac span:last-child{padding-top:2px}
+.sum{margin-top:12px;font-size:clamp(22px,2.1vw,32px);text-align:right;padding-right:6px}
+.circ{display:inline-block;border:3px solid #ffd877;border-radius:50%;padding:0 12px;transform:rotate(-4deg);color:#ffd877}
+.cap{margin-top:14px;font-size:clamp(17px,1.5vw,21px);line-height:1.5;color:var(--muted);min-height:4.5em}
+.cap b{color:var(--ink)}
+
+/* ---------- payoff ---------- */
+.bigline{font-size:clamp(22px,2.3vw,34px);font-weight:700;margin:0 0 14px;line-height:1.3}
+.six{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:14px 0 12px;font-size:clamp(17px,1.5vw,21px)}
+.tile{border-radius:9px;padding:5px 10px;font-weight:700;text-align:center;line-height:1.15;min-width:44px}
+.tile small{display:block;font-weight:600;font-size:13px;opacity:.9}
+.tile.win{background:var(--tomato);color:#fff} .tile.lose{background:rgba(255,255,255,.1);color:var(--muted)}
+.trap{background:rgba(255,107,74,.12);border-left:4px solid var(--tomato);padding:10px 14px;border-radius:6px}
+
+/* ---------- footer ---------- */
+footer{grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:22px;padding:12px 28px 18px}
+.nav{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.22);color:var(--ink);border-radius:999px;padding:10px 22px;font-weight:600;font-size:16px}
+.nav:hover:not(:disabled){background:rgba(255,255,255,.16)}
+.nav:disabled{opacity:.3;cursor:default}
+.nav.primary{background:var(--tomato);border-color:var(--tomato);color:#fff}
+.dots{display:flex;gap:9px}
+.dot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.22);border:none;padding:0}
+.dot.on{background:var(--sun);transform:scale(1.3)}
+
+@media (max-width:860px){
+  body{overflow:auto}
+  .app{display:block;height:auto}
+  header{padding:12px 16px}
+  .ep{display:none}
+  :root{--ds:min(34vw,150px)}
+  .panel{padding:10px 18px 20px}
+  footer{position:sticky;bottom:0;background:rgba(10,58,65,.95);gap:12px;padding:10px}
+  .stats{grid-template-columns:1fr 1fr}
+  .stats .avg{grid-column:1/-1}
+  .longrow{grid-template-columns:1fr}
+  .board{padding:12px;border-width:7px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <a href="../index.html">← All episodes</a>
+    <div class="ep">Episode 3 · <b>The Odd Die</b></div>
+    <button id="soundBtn" class="ghost">Sound: on</button>
+  </header>
+
+  <div class="stage">
+    <div class="scene3d">
+      <div class="toss" id="toss"><div class="tilt" id="tilt"><div class="tumble" id="tumble"><div class="cube" id="cube"></div></div></div></div>
+    </div>
+    <div class="shadow" id="shadow"></div>
+    <div class="result" id="result">&nbsp;</div>
+    <div class="rules" id="rules"></div>
+  </div>
+
+  <main class="panel">
+    <!-- 0 -->
+    <section class="scene">
+      <div class="kicker">The question</div>
+      <h1 class="q">Roll a die. If it's <span class="t">odd</span>, you win that many dollars. If it's <span style="color:var(--muted)">even</span>, you win nothing.</h1>
+      <h1 class="q2">What's the <em>expected value</em> of one roll?</h1>
+    </section>
+
+    <!-- 1 -->
+    <section class="scene">
+      <div class="kicker">Gut check</div>
+      <h2>No math yet. If you rolled all day, about how much would you win <span class="s">per roll</span>?</h2>
+      <div class="choices">
+        <button class="choice">$1.50</button>
+        <button class="choice">$2</button>
+        <button class="choice">$3</button>
+        <button class="choice">$9</button>
+      </div>
+      <p class="lead">Lock in a guess. We'll check it at the end.</p>
+    </section>
+
+    <!-- 2 -->
+    <section class="scene">
+      <div class="kicker">One roll</div>
+      <h2>Roll it. What will you win?</h2>
+      <button id="rollOne" class="big">Roll</button>
+      <div class="strip" id="strip"></div>
+      <p class="note hidden" id="oneNote">A roll pays <b>$1</b>, <b>$3</b>, <b>$5</b>, or <b>nothing</b>. Half the faces pay $0.</p>
+    </section>
+
+    <!-- 3 -->
+    <section class="scene">
+      <div class="kicker">The long run</div>
+      <h2>Now roll it a <span class="t">lot</span>. Watch the average.</h2>
+      <div class="btns">
+        <button data-n="10">×10</button>
+        <button data-n="100">×100</button>
+        <button data-n="1000">×1000</button>
+        <button id="reset" class="ghost">Reset</button>
+      </div>
+      <div class="stats">
+        <div><span class="lab">Rolls</span><span class="val" id="sN">0</span></div>
+        <div><span class="lab">Total won</span><span class="val" id="sTotal">$0</span></div>
+        <div class="avg"><span class="lab">Average per roll</span><span class="val" id="sAvg">—</span></div>
+      </div>
+      <div class="longrow">
+        <canvas id="chart1"></canvas>
+        <div class="bars" id="bars"></div>
+      </div>
+      <p class="note">Average = total won ÷ rolls. The bars show how often each face comes up.</p>
+    </section>
+
+    <!-- 4 -->
+    <section class="scene">
+      <div class="kicker">On paper</div>
+      <div class="board">
+        <div class="space rv" data-s="1">
+          <span class="lbl">Rolls:</span>
+          <span class="ss" data-g="1">1</span><span class="ss" data-g="0">2</span><span class="ss" data-g="2">3</span>
+          <span class="ss" data-g="0">4</span><span class="ss" data-g="3">5</span><span class="ss" data-g="0">6</span>
+        </div>
+        <div class="tbl">
+          <div class="th rv" data-s="2">X</div>
+          <div class="th rv" data-s="3">p(X)</div>
+          <div class="th rv" data-s="4">X · p(X)</div>
+
+          <div class="td rv" data-s="2" data-row="0">$0<small>2, 4, 6</small></div>
+          <div class="td rv" data-s="3" data-row="0"><span class="frac"><span>3</span><span>6</span></span></div>
+          <div class="td rv" data-s="4" data-row="0">0 · <span class="frac"><span>3</span><span>6</span></span> = 0</div>
+
+          <div class="td rv d1" data-s="2" data-row="1">$1</div>
+          <div class="td rv d1" data-s="3" data-row="1"><span class="frac"><span>1</span><span>6</span></span></div>
+          <div class="td rv d1" data-s="4" data-row="1">1 · <span class="frac"><span>1</span><span>6</span></span> = <span class="frac"><span>1</span><span>6</span></span></div>
+
+          <div class="td rv d2" data-s="2" data-row="2">$3</div>
+          <div class="td rv d2" data-s="3" data-row="2"><span class="frac"><span>1</span><span>6</span></span></div>
+          <div class="td rv d2" data-s="4" data-row="2">3 · <span class="frac"><span>1</span><span>6</span></span> = <span class="frac"><span>3</span><span>6</span></span></div>
+
+          <div class="td rv d3" data-s="2" data-row="3">$5</div>
+          <div class="td rv d3" data-s="3" data-row="3"><span class="frac"><span>1</span><span>6</span></span></div>
+          <div class="td rv d3" data-s="4" data-row="3">5 · <span class="frac"><span>1</span><span>6</span></span> = <span class="frac"><span>5</span><span>6</span></span></div>
+        </div>
+        <div class="sum rv" data-s="5">E(X) = 0 + <span class="frac"><span>1</span><span>6</span></span> + <span class="frac"><span>3</span><span>6</span></span> + <span class="frac"><span>5</span><span>6</span></span> = <span class="frac"><span>9</span><span>6</span></span> = <span class="circ">$1.50</span></div>
+      </div>
+      <div class="cap" id="cap"></div>
+    </section>
+
+    <!-- 5 -->
+    <section class="scene">
+      <div class="kicker">The payoff</div>
+      <p class="bigline">The board said <span class="s">$1.50</span>. The die says <span class="t" id="pAvg">—</span>.</p>
+      <canvas id="chart2"></canvas>
+      <div class="six">
+        <div class="tile win">1<small>$1</small></div><div class="tile lose">2<small>$0</small></div>
+        <div class="tile win">3<small>$3</small></div><div class="tile lose">4<small>$0</small></div>
+        <div class="tile win">5<small>$5</small></div><div class="tile lose">6<small>$0</small></div>
+        <span>&nbsp;Six equally likely rolls pay $9 in total. &nbsp;$9 ÷ 6 = <b>$1.50 a roll</b>.</span>
+      </div>
+      <p class="note trap"><b>The trap:</b> averaging only the winners ($1, $3, $5) gives $3. But half the rolls pay $0, and they drag the average down to $1.50. Every outcome gets a row, including the zeros.</p>
+      <p class="note" id="pGuess" style="margin-top:10px"></p>
+    </section>
+  </main>
+
+  <footer>
+    <button class="nav" id="backBtn">← Back</button>
+    <div class="dots" id="dots"></div>
+    <button class="nav primary" id="nextBtn">Next →</button>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const pay = n => (n % 2 ? n : 0);
+
+  // ---------- build the die ----------
+  const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+  const cube = $('cube');
+  ['', 'cy', 'cx'].forEach(k => { const c = document.createElement('div'); c.className = 'core ' + k; cube.appendChild(c); });
+  for (let n = 1; n <= 6; n++) {
+    const f = document.createElement('div');
+    f.className = 'face f' + n;
+    for (let c = 1; c <= 9; c++) {
+      const i = document.createElement('i');
+      if (PIPS[n].includes(c)) i.className = 'on';
+      f.appendChild(i);
+    }
+    cube.appendChild(f);
+  }
+  // rotation that brings face n to the front
+  const ORIENT = { 1: [0, 0], 6: [0, 180], 3: [0, -90], 4: [0, 90], 2: [-90, 0], 5: [90, 0] };
+  let rx = 0, ry = 0;
+  const setCube = () => { cube.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`; };
+
+  // payout strip under the die
+  const ruleEls = [];
+  for (let n = 1; n <= 6; n++) {
+    const d = document.createElement('div');
+    d.className = 'rule ' + (pay(n) ? 'win' : 'lose');
+    d.innerHTML = `<span class="n">${n}</span><span class="v">$${pay(n)}</span>`;
+    $('rules').appendChild(d);
+    ruleEls.push(d);
+  }
+  const hitRule = n => ruleEls.forEach((el, i) => el.classList.toggle('hit', i + 1 === n));
+
+  // ---------- sound ----------
+  let actx = null, soundOn = true;
+  function tone(freq, dur, vol, when, type) {
+    if (!soundOn) return;
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      const t0 = actx.currentTime + (when || 0);
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type || 'triangle'; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g).connect(actx.destination);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch (e) {}
+  }
+  const clack = () => { tone(180, 0.08, 0.12, 0); tone(140, 0.06, 0.08, 0.09); };
+  const winSound = () => [523, 659, 784].forEach((f, i) => tone(f, 0.16, 0.06, 0.12 + i * 0.08, 'square'));
+  $('soundBtn').onclick = () => { soundOn = !soundOn; $('soundBtn').textContent = 'Sound: ' + (soundOn ? 'on' : 'off'); };
+
+  // ---------- rolling ----------
+  function rollTo(n, dur, turns, height, done) {
+    const [ox, oy] = ORIENT[n];
+    const tx = ox + 360 * (Math.ceil((rx - ox) / 360) + turns);
+    const ty = oy + 360 * (Math.ceil((ry - oy) / 360) + turns + 1);
+    const a = cube.animate(
+      [{ transform: `rotateX(${rx}deg) rotateY(${ry}deg)` }, { transform: `rotateX(${tx}deg) rotateY(${ty}deg)` }],
+      { duration: dur, easing: 'cubic-bezier(.15,.6,.3,1)', fill: 'forwards' });
+    $('toss').animate([
+      { transform: 'translateY(0)', easing: 'cubic-bezier(.25,.75,.45,1)' },
+      { transform: `translateY(-${height}px)`, offset: .4, easing: 'cubic-bezier(.55,0,.75,.3)' },
+      { transform: 'translateY(0)', offset: .72, easing: 'ease-out' },
+      { transform: `translateY(-${height * .18}px)`, offset: .84, easing: 'ease-in' },
+      { transform: 'translateY(0)' }], { duration: dur });
+    $('shadow').animate([
+      { transform: 'scale(1)', opacity: 1 }, { transform: 'scale(.5)', opacity: .35, offset: .4 },
+      { transform: 'scale(1)', opacity: 1, offset: .72 }, { transform: 'scale(1)', opacity: 1 }], { duration: dur });
+    setTimeout(clack, dur * .72);
+    rx = tx; ry = ty;
+    let fired = false;
+    const finish = () => {
+      if (fired) return; fired = true;
+      setCube(); a.cancel();
+      if (done) done();
+    };
+    a.onfinish = finish;
+    setTimeout(finish, dur + 120);   // safety net if animation events lag
+  }
+  const randFace = () => 1 + Math.floor(Math.random() * 6);
+  function showResult(n) {
+    const r = $('result'), v = pay(n);
+    r.innerHTML = v ? `Rolled ${n} → <span class="pay">$${v}</span>` : `Rolled ${n} → <span class="nopay">$0</span>`;
+    r.classList.remove('flash'); void r.offsetWidth; r.classList.add('flash');
+    hitRule(n);
+    if (v) winSound();
+  }
+
+  // ---------- stats ----------
+  const st = { n: 0, total: 0, hist: [], counts: [0, 0, 0, 0, 0, 0, 0] };
+  function record(f) { st.n++; st.total += pay(f); st.counts[f]++; st.hist.push(st.total / st.n); }
+  const money = v => '$' + v.toFixed(2);
+  const barEls = [];
+  for (let f = 1; f <= 6; f++) {
+    const d = document.createElement('div');
+    d.className = 'bar';
+    d.innerHTML = `<div class="pct">—</div><div class="fill ${pay(f) ? 'win' : 'lose'}"></div><div class="nm">${f}</div><div class="pp">$${pay(f)}</div>`;
+    $('bars').appendChild(d);
+    barEls.push(d);
+  }
+  function updateStats() {
+    $('sN').textContent = st.n.toLocaleString();
+    $('sTotal').textContent = '$' + st.total.toLocaleString();
+    $('sAvg').textContent = st.n ? money(st.total / st.n) : '—';
+    $('pAvg').textContent = st.n ? money(st.total / st.n) : '—';
+    barEls.forEach((d, i) => {
+      const fr = st.n ? st.counts[i + 1] / st.n : 0;
+      d.querySelector('.pct').textContent = st.n ? Math.round(fr * 100) + '%' : '—';
+      d.querySelector('.fill').style.height = Math.min(100, fr / 0.25 * 70) + '%';   // 25% fills 70% of the column
+    });
+    drawAll();
+  }
+
+  // ---------- one roll ----------
+  let busy = false;
+  const strip = $('strip');
+  $('rollOne').onclick = () => {
+    if (busy) return;
+    busy = true; setControls();
+    $('result').innerHTML = '&nbsp;'; hitRule(0);
+    const f = randFace();
+    rollTo(f, 1700, 2, 160, () => {
+      record(f); updateStats(); showResult(f);
+      const c = document.createElement('div');
+      c.className = 'chip ' + (pay(f) ? 'win' : 'lose');
+      c.innerHTML = `${f}<small>$${pay(f)}</small>`;
+      strip.appendChild(c);
+      while (strip.children.length > 14) strip.removeChild(strip.firstChild);
+      if (strip.children.length >= 3) $('oneNote').classList.remove('hidden');
+      busy = false; setControls();
+    });
+  };
+
+  // ---------- bursts ----------
+  let afterBurst = null;
+  function burst(n, dur, done) {
+    if (busy) return;
+    busy = true; setControls();
+    $('result').innerHTML = '&nbsp;'; hitRule(0);
+    $('tumble').classList.add('go');
+    const t0 = performance.now();
+    let made = 0, last = 1;
+    function frame(now) {
+      const k = Math.max(0, Math.min(1, (now - t0) / dur));
+      const want = Math.floor(n * (k < 1 ? Math.pow(k, 1.4) : 1));
+      while (made < want) { last = randFace(); record(last); made++; }
+      updateStats();
+      if (k < 1) { requestAnimationFrame(frame); return; }
+      $('tumble').classList.remove('go');
+      rollTo(last, 800, 1, 50, () => {
+        showResult(last);
+        busy = false; setControls();
+        const cb = done || afterBurst; afterBurst = null;
+        if (cb) cb();
+      });
+    }
+    requestAnimationFrame(frame);
+  }
+  const durFor = n => (n <= 10 ? 1600 : n <= 100 ? 2600 : 4000);
+  document.querySelectorAll('.btns button[data-n]').forEach(b => {
+    b.onclick = () => { const n = +b.dataset.n; burst(n, durFor(n)); };
+  });
+  $('reset').onclick = () => {
+    if (busy) return;
+    st.n = 0; st.total = 0; st.hist = []; st.counts = [0, 0, 0, 0, 0, 0, 0];
+    strip.innerHTML = ''; $('oneNote').classList.add('hidden');
+    $('result').innerHTML = '&nbsp;'; hitRule(0);
+    updateStats();
+  };
+  function setControls() {
+    $('rollOne').disabled = busy;
+    document.querySelectorAll('.btns button').forEach(b => b.disabled = busy);
+  }
+
+  // ---------- chart ----------
+  let targetProg = 0;
+  const EV = 1.5, YMAX = 5;
+  function drawChart(cv, showTarget) {
+    const w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return;
+    const dpr = window.devicePixelRatio || 1;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    }
+    const c = cv.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, w, h);
+    const L = 40, Rr = 12, T = 12, B = 26, pw = w - L - Rr, ph = h - T - B;
+    const y = v => T + ph * (1 - v / YMAX);
+    c.font = '600 13px Space Grotesk, sans-serif';
+    c.textBaseline = 'middle';
+    for (let v = 0; v <= YMAX; v++) {
+      c.strokeStyle = 'rgba(255,255,255,.10)'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(L, y(v)); c.lineTo(L + pw, y(v)); c.stroke();
+      c.fillStyle = '#9cc3c4'; c.textAlign = 'right'; c.fillText('$' + v, L - 8, y(v));
+    }
+    const n = st.hist.length, xmax = Math.max(10, n);
+    c.fillStyle = '#9cc3c4';
+    c.textAlign = 'right'; c.fillText(xmax.toLocaleString() + ' rolls', L + pw, h - 10);
+    c.textAlign = 'left'; c.fillText('0', L, h - 10);
+    if (showTarget && targetProg > 0) {
+      c.save();
+      c.strokeStyle = '#ffc947'; c.lineWidth = 3; c.setLineDash([9, 7]);
+      c.beginPath(); c.moveTo(L, y(EV)); c.lineTo(L + pw * targetProg, y(EV)); c.stroke();
+      c.restore();
+      if (targetProg >= 1) {
+        c.fillStyle = '#ffc947'; c.font = '700 15px Space Grotesk, sans-serif'; c.textAlign = 'right';
+        c.fillText('E(X) = $1.50', L + pw - 4, y(EV) - 14);
+      }
+    }
+    if (!n) return;
+    const step = Math.max(1, Math.floor(n / (pw * 1.5)));
+    c.strokeStyle = '#ff6b4a'; c.lineWidth = 2.5; c.lineJoin = 'round';
+    c.beginPath();
+    for (let i = 0; i < n; i += step) {
+      const x = L + pw * (i + 1) / xmax;
+      i === 0 ? c.moveTo(x, y(st.hist[i])) : c.lineTo(x, y(st.hist[i]));
+    }
+    const xl = L + pw * n / xmax, yl = y(st.hist[n - 1]);
+    c.lineTo(xl, yl); c.stroke();
+    c.fillStyle = '#ff6b4a'; c.beginPath(); c.arc(xl, yl, 5, 0, Math.PI * 2); c.fill();
+  }
+  function drawAll() { drawChart($('chart1'), false); drawChart($('chart2'), true); }
+  window.addEventListener('resize', drawAll);
+
+  // ---------- chalkboard steps ----------
+  const MAXSTEP = 5;
+  const CAPS = [
+    "Same question, now the way you'd write it on paper. Five steps. Click <b>Next</b> for each one.",
+    "<b>Step 1 · List every way the roll can land.</b> 1 through 6. Six faces, all equally likely.",
+    "<b>Step 2 · Turn them into payouts, X.</b> 2, 4, and 6 all pay $0: one outcome, one row. Then 1 pays $1, 3 pays $3, 5 pays $5.",
+    "<b>Step 3 · Probabilities, p(X).</b> Count faces out of 6. $0 happens on 3 of them. Each of the others is 1 of 6. Check: 3/6 + 1/6 + 1/6 + 1/6 = 1.",
+    "<b>Step 4 · Multiply across.</b> Zero times anything is 0. The rest: 1/6, 3/6, 5/6. Same bottom, so leave them as sixths.",
+    "<b>Step 5 · Add up the last column.</b> 1 + 3 + 5 = 9 sixths. 9/6 = 1.5, so the expected value is <b>$1.50 per roll</b>."
+  ];
+  let bStep = 0;
+  const rvs = [...document.querySelectorAll('.board .rv')];
+  const ssEls = [...document.querySelectorAll('.ss')];
+  function setBoard(s) {
+    bStep = s;
+    rvs.forEach(el => el.classList.toggle('on', +el.dataset.s <= s));
+    $('cap').innerHTML = CAPS[s];
+    if (s === 2) flashRows(); else { clearTimeout(flashTimer); highlight(null); }
+    updateNav();
+  }
+  function highlight(row) {
+    ssEls.forEach(el => el.classList.toggle('lit', row !== null && +el.dataset.g === row));
+    document.querySelectorAll('.td').forEach(td => td.classList.toggle('rowhl', row !== null && +td.dataset.row === row));
+  }
+  let flashTimer = null;
+  function flashRows() {
+    clearTimeout(flashTimer);
+    let r = 0;
+    (function nextRow() {
+      highlight(r < 4 ? r : null);
+      if (r++ < 4) flashTimer = setTimeout(nextRow, r === 1 ? 1300 : 700);
+    })();
+  }
+  document.querySelectorAll('.td').forEach(td => {
+    td.addEventListener('mouseenter', () => { if (td.classList.contains('on')) { clearTimeout(flashTimer); highlight(+td.dataset.row); } });
+    td.addEventListener('mouseleave', () => highlight(null));
+  });
+
+  // ---------- gut check ----------
+  let guess = null;
+  document.querySelectorAll('.choice').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('.choice').forEach(x => x.classList.toggle('on', x === b));
+      guess = b.textContent;
+    };
+  });
+
+  // ---------- payoff ----------
+  function animateTarget() {
+    const t0 = performance.now();
+    (function f(now) {
+      targetProg = Math.max(0, Math.min(1, (now - t0) / 1100));
+      drawAll();
+      if (targetProg < 1) requestAnimationFrame(f);
+    })(t0);
+  }
+  function enterPayoff() {
+    targetProg = 0;
+    $('pGuess').textContent = guess ? `Your gut said ${guess}.` : '';
+    if (busy) afterBurst = animateTarget;
+    else if (st.n < 500) burst(1000, 3500, animateTarget);
+    else animateTarget();
+  }
+
+  // ---------- navigation ----------
+  const scenes = [...document.querySelectorAll('.scene')];
+  const BOARD = 4, PAYOFF = 5;
+  let cur = 0;
+  scenes.forEach((_, i) => {
+    const d = document.createElement('button');
+    d.className = 'dot'; d.setAttribute('aria-label', 'Scene ' + (i + 1));
+    d.onclick = () => show(i, false);
+    $('dots').appendChild(d);
+  });
+  function show(i, fromBack) {
+    cur = i;
+    scenes.forEach((s, j) => s.classList.toggle('active', j === i));
+    [...$('dots').children].forEach((d, j) => d.classList.toggle('on', j === i));
+    if (i !== BOARD) { clearTimeout(flashTimer); highlight(null); }
+    if (i === BOARD) setBoard(fromBack ? MAXSTEP : 0);
+    if (i === PAYOFF) enterPayoff();
+    updateNav();
+    requestAnimationFrame(drawAll);
+  }
+  function updateNav() {
+    $('backBtn').disabled = cur === 0;
+    $('nextBtn').disabled = cur === scenes.length - 1;
+    $('nextBtn').textContent = (cur === BOARD && bStep < MAXSTEP) ? 'Next step →' : 'Next →';
+  }
+  function next() {
+    if (cur === BOARD && bStep < MAXSTEP) { setBoard(bStep + 1); return; }
+    if (cur < scenes.length - 1) show(cur + 1, false);
+  }
+  function back() {
+    if (cur === BOARD && bStep > 0) { setBoard(bStep - 1); return; }
+    if (cur > 0) show(cur - 1, true);
+  }
+  $('nextBtn').onclick = next;
+  $('backBtn').onclick = back;
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); next(); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); back(); }
+  });
+
+  // slow showcase turn on the title scene
+  (function idle(now) {
+    $('tilt').style.transform = (cur === 0 && !busy)
+      ? `rotateX(${-14 + Math.sin(now / 1300) * 10}deg) rotateY(${18 + Math.sin(now / 1700) * 28}deg)`
+      : 'rotateX(-14deg) rotateY(18deg)';
+    requestAnimationFrame(idle);
+  })(performance.now());
+
+  setCube();
+  show(0, false);
+  updateStats();
+})();
+</script>
+</body>
+</html>

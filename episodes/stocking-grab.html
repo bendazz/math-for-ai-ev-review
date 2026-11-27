@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stocking Grab · Expected Value</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Berkshire+Swash&family=Nunito:wght@400;600;800;900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --wall:#5e1622; --wall2:#3e0d16; --knit:#fbf1e3; --ink:#fbf1e3; --muted:#e0b9b4;
+  --pine:#2f6b4f; --pine-d:#1f4a36; --gold:#f2b632; --choc:#7a4a2c; --cane:#e23b3b;
+  --board:#233a2f; --chalk:#f3f1e6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:
+    radial-gradient(circle at 12% 20%, rgba(255,255,255,.18) 1.5px, transparent 2px) 0 0/90px 90px,
+    radial-gradient(circle at 60% 70%, rgba(255,255,255,.12) 1.2px, transparent 1.8px) 0 0/70px 70px,
+    radial-gradient(ellipse at 25% 40%, #7d2130 0%, var(--wall2) 72%);
+  color:var(--ink); font-family:'Nunito',system-ui,sans-serif; overflow:hidden;
+}
+button{font:inherit;cursor:pointer}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto 1fr auto;height:100vh}
+header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:12px 28px}
+header a{color:var(--muted);text-decoration:none;font-weight:700}
+header a:hover{color:var(--ink)}
+.ep{font-family:'Berkshire Swash',serif;color:var(--muted);font-size:21px}
+.ep b{color:var(--gold);font-weight:400}
+.ghost{background:transparent;border:1px solid rgba(255,255,255,.3);color:var(--muted);border-radius:999px;padding:6px 14px;font-size:14px}
+.ghost:hover{color:var(--ink);border-color:rgba(255,255,255,.6)}
+
+/* ---------- stage: mantel, stocking, inventory ---------- */
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;gap:10px}
+.mantelWrap{position:relative;width:min(36vw,58vh)}
+#mantel{width:100%;height:auto;display:block;overflow:visible}
+#stocking{transform-box:fill-box;transform-origin:50% 0}
+#stocking.wiggle{animation:wiggle .14s ease-in-out infinite alternate}
+@keyframes wiggle{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+.popped{position:absolute;left:50%;top:6%;width:22%;transform:translate(-50%,0);pointer-events:none;opacity:0}
+.result{font-family:'Berkshire Swash',serif;font-size:clamp(24px,2.5vw,36px);min-height:1.35em;text-align:center}
+.result .pay{color:var(--gold)} .result .nopay{color:var(--muted)}
+.result.flash{animation:flash .6s ease}
+@keyframes flash{0%{transform:scale(.7);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
+.inv{display:flex;gap:6px;background:rgba(0,0,0,.22);border:2px dashed rgba(251,241,227,.35);border-radius:14px;padding:8px 10px}
+.inv .slot{width:clamp(34px,3.2vw,48px);height:clamp(34px,3.2vw,48px);border-radius:10px;display:grid;place-items:center;transition:transform .2s,background .2s,opacity .2s}
+.inv .slot svg{width:82%;height:82%}
+.inv .slot.hit{background:rgba(242,182,50,.28);transform:translateY(-8px) scale(1.12);box-shadow:0 0 0 2px var(--gold)}
+.inv.hl .slot{opacity:.25}
+.inv.hl .slot.lit{opacity:1;background:rgba(255,255,255,.14)}
+.invlab{font-size:13px;color:var(--muted);letter-spacing:.06em;font-weight:700}
+
+/* ---------- panel / scenes ---------- */
+.panel{position:relative;padding:10px 44px 10px 12px;min-height:0;display:flex;align-items:center}
+.scene{display:none;width:100%}
+.scene.active{display:block;animation:fadeIn .45s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.kicker{font-family:'Berkshire Swash',serif;color:var(--gold);font-size:22px;margin-bottom:10px}
+h1.q{font-size:clamp(24px,2.7vw,42px);line-height:1.2;margin:0 0 20px;font-weight:800}
+h1.q2{font-size:clamp(22px,2.4vw,36px);line-height:1.25;margin:0;font-weight:700;color:var(--muted)}
+h1.q2 em{font-style:normal;color:var(--ink);border-bottom:4px solid var(--gold)}
+h2{font-size:clamp(22px,2.3vw,34px);line-height:1.2;margin:0 0 20px;font-weight:800}
+.g{color:var(--gold)} .ch{color:#d9a27a} .cn{color:#ff8a8a}
+.lead{font-size:clamp(17px,1.5vw,22px);line-height:1.5;color:var(--muted);margin:0 0 18px}
+.lead b{color:var(--ink)}
+
+.choices{display:flex;flex-wrap:wrap;gap:14px;margin:8px 0 22px}
+.choice{background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.25);color:var(--ink);border-radius:16px;padding:14px 28px;font-size:clamp(22px,2.2vw,32px);font-weight:900;transition:.15s}
+.choice:hover{border-color:var(--gold)}
+.choice.on{background:var(--gold);color:#3a2600;border-color:var(--gold);transform:translateY(-3px)}
+
+.big{background:var(--pine);color:#fff;border:none;border-radius:16px;padding:14px 40px;font-family:'Berkshire Swash',serif;font-size:clamp(24px,2.4vw,34px);box-shadow:0 6px 0 var(--pine-d)}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 var(--pine-d)}
+.big:disabled,.btns button:disabled{opacity:.45;cursor:default}
+.strip{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 16px;min-height:46px}
+.chip{font-weight:900;font-size:18px;padding:7px 12px;border-radius:10px;animation:fadeIn .3s}
+.chip.t5{background:var(--gold);color:#3a2600}
+.chip.t1{background:var(--choc);color:#ffe6cf}
+.chip.t0{background:rgba(255,255,255,.12);color:var(--muted)}
+.note{font-size:clamp(16px,1.4vw,20px);color:var(--muted);line-height:1.5;margin:0;transition:opacity .4s}
+.note b{color:var(--ink)}
+.hidden{opacity:0}
+
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.btns button{background:rgba(255,255,255,.08);color:var(--ink);border:2px solid rgba(255,255,255,.25);border-radius:12px;padding:9px 18px;font-weight:900;font-size:19px}
+.btns button:not(.ghost):hover:not(:disabled){border-color:var(--gold);color:var(--gold)}
+.btns .ghost{font-size:15px;border-width:1px;padding:8px 16px;margin-left:auto;border-radius:999px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:12px;margin-bottom:12px}
+.stats>div{background:rgba(0,0,0,.22);border-radius:14px;padding:10px 16px}
+.lab{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:3px;font-weight:800}
+.val{font-size:clamp(22px,2.2vw,32px);font-weight:900;font-variant-numeric:tabular-nums}
+.stats .avg{background:rgba(242,182,50,.16);border:1px solid rgba(242,182,50,.5)}
+.stats .avg .val{color:var(--gold)}
+.longrow{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;align-items:end;margin-bottom:10px}
+canvas{width:100%;height:min(28vh,250px);display:block;background:rgba(0,0,0,.2);border-radius:12px}
+.bars{display:flex;gap:10px;align-items:flex-end;height:min(28vh,250px);background:rgba(0,0,0,.2);border-radius:12px;padding:8px 10px 6px}
+.bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bar .pct{font-size:13px;font-weight:900;color:var(--muted);margin-bottom:4px;font-variant-numeric:tabular-nums}
+.bar .fill{width:100%;border-radius:6px 6px 0 0;height:0;transition:height .15s}
+.bar .ic{width:28px;height:28px;margin-top:5px}
+.bar .pp{font-size:12px;color:var(--muted);font-weight:700}
+
+/* ---------- chalkboard (shared look across episodes) ---------- */
+.board{background:var(--board);border:10px solid #6b4a2b;border-radius:8px;padding:20px 28px 18px;
+  box-shadow:inset 0 0 60px rgba(0,0,0,.45),0 10px 30px rgba(0,0,0,.35);
+  font-family:'Kalam',cursive;color:var(--chalk);min-height:290px}
+.tbl{display:grid;grid-template-columns:1.1fr .9fr 1.5fr;row-gap:6px;align-items:center}
+.th{font-size:clamp(22px,2.1vw,32px);font-weight:700;border-bottom:3px solid rgba(243,241,230,.7);padding-bottom:2px;text-align:center}
+.td{font-size:clamp(21px,2vw,30px);text-align:center;padding:2px 0;border-radius:8px;transition:background .2s}
+.td small{font-size:.55em;opacity:.75;margin-left:6px}
+.td.rowhl{background:rgba(255,255,255,.08)}
+.rv{opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
+.rv.on{opacity:1;transform:none}
+.rv.d1.on{transition-delay:.6s} .rv.d2.on{transition-delay:1.2s}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1;font-size:.78em;margin:0 3px}
+.frac span:first-child{border-bottom:2px solid var(--chalk);padding:0 4px 2px}
+.frac span:last-child{padding-top:2px}
+.sum{margin-top:16px;font-size:clamp(23px,2.2vw,34px);text-align:right;padding-right:6px}
+.circ{display:inline-block;border:3px solid #ffd877;border-radius:50%;padding:0 12px;transform:rotate(-4deg);color:#ffd877}
+.cap{margin-top:14px;font-size:clamp(17px,1.5vw,21px);line-height:1.5;color:var(--muted);min-height:4.5em}
+.cap b{color:var(--ink)}
+
+/* ---------- payoff ---------- */
+.bigline{font-size:clamp(22px,2.3vw,34px);font-weight:900;margin:0 0 12px;line-height:1.3}
+#chart2{margin-bottom:10px}
+.allten{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin:6px 0 10px;font-size:clamp(16px,1.45vw,20px)}
+.allten svg{width:28px;height:28px}
+.trap{background:rgba(226,59,59,.16);border-left:4px solid var(--cane);padding:10px 14px;border-radius:6px}
+
+/* ---------- footer ---------- */
+footer{grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:22px;padding:10px 28px 16px}
+.nav{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.3);color:var(--ink);border-radius:999px;padding:10px 22px;font-weight:800;font-size:16px}
+.nav:hover:not(:disabled){background:rgba(255,255,255,.16)}
+.nav:disabled{opacity:.3;cursor:default}
+.nav.primary{background:var(--pine);border-color:var(--pine);color:#fff}
+.dots{display:flex;gap:9px}
+.dot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.25);border:none;padding:0}
+.dot.on{background:var(--gold);transform:scale(1.3)}
+
+@media (max-width:860px){
+  body{overflow:auto}
+  .app{display:block;height:auto}
+  header{padding:10px 16px}
+  .ep{display:none}
+  .mantelWrap{width:min(70vw,300px)}
+  .panel{padding:10px 18px 20px}
+  footer{position:sticky;bottom:0;background:rgba(62,13,22,.96);gap:12px;padding:10px}
+  .stats{grid-template-columns:1fr 1fr}
+  .stats .avg{grid-column:1/-1}
+  .longrow{grid-template-columns:1fr}
+  .board{padding:12px;border-width:7px}
+}
+</style>
+</head>
+<body>
+<!-- treat icons, reused everywhere -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="gGold" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff1b8"/><stop offset=".5" stop-color="#f2b632"/><stop offset="1" stop-color="#a8700b"/></radialGradient>
+    <radialGradient id="gChoc" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#b07a52"/><stop offset=".6" stop-color="#7a4a2c"/><stop offset="1" stop-color="#4a2914"/></radialGradient>
+    <symbol id="iGold" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="url(#gGold)" stroke="#8a5a06" stroke-width="2"/><circle cx="20" cy="20" r="12.5" fill="none" stroke="#fff3c4" stroke-width="1.2" opacity=".8"/><text x="20" y="25.5" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="14" fill="#7a4c05">$5</text></symbol>
+    <symbol id="iChoc" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="#d9a63a" stroke="#8a6410" stroke-width="2" stroke-dasharray="3 2"/><circle cx="20" cy="20" r="13" fill="url(#gChoc)"/><text x="20" y="25" text-anchor="middle" font-family="Nunito" font-weight="900" font-size="13" fill="#ffe6cf">$1</text></symbol>
+    <symbol id="iCane" viewBox="0 0 40 40">
+      <path d="M14 37 V15 A7 7 0 0 1 28 15 V17" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+      <path d="M14 37 V15 A7 7 0 0 1 28 15 V17" fill="none" stroke="#e23b3b" stroke-width="7" stroke-linecap="round" stroke-dasharray="3.5 3.5"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <header>
+    <a href="../index.html">← All episodes</a>
+    <div class="ep">Winter · <b>Stocking Grab</b></div>
+    <button id="soundBtn" class="ghost">Sound: on</button>
+  </header>
+
+  <div class="stage">
+    <div class="mantelWrap">
+      <svg id="mantel" viewBox="0 0 300 320" aria-label="A Christmas stocking hanging from a mantel">
+        <!-- mantel shelf with garland -->
+        <rect x="0" y="26" width="300" height="22" rx="4" fill="#4a2a18"/>
+        <rect x="0" y="22" width="300" height="8" rx="3" fill="#6b3f24"/>
+        <path d="M0 46 Q37 66 75 46 Q112 66 150 46 Q187 66 225 46 Q262 66 300 46" fill="none" stroke="#2f6b4f" stroke-width="10" stroke-linecap="round"/>
+        <g fill="#f2b632"><circle cx="37" cy="58" r="4"/><circle cx="112" cy="58" r="4"/><circle cx="187" cy="58" r="4"/><circle cx="262" cy="58" r="4"/></g>
+        <g fill="#e23b3b"><circle cx="75" cy="50" r="3.5"/><circle cx="225" cy="50" r="3.5"/></g>
+        <!-- hook -->
+        <path d="M150 48 V64" stroke="#c9c2b6" stroke-width="3"/>
+        <g id="stocking">
+          <path d="M108 86 H192 V214 Q192 236 214 244 L246 256 Q272 266 266 290 Q258 314 230 308 L138 282 Q108 274 108 244 Z" fill="#c8202f" stroke="#7d0f18" stroke-width="3"/>
+          <!-- knit pattern -->
+          <g stroke="#fbf1e3" stroke-width="3" opacity=".55" fill="none">
+            <path d="M112 150 l8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8"/>
+            <path d="M112 176 l8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8"/>
+          </g>
+          <path d="M214 252 Q246 262 256 278" stroke="#fbf1e3" stroke-width="12" opacity=".9" fill="none" stroke-linecap="round"/>
+          <!-- fluffy cuff -->
+          <rect x="98" y="64" width="104" height="38" rx="14" fill="#fbf1e3"/>
+          <g fill="#fff"><circle cx="110" cy="72" r="7"/><circle cx="130" cy="68" r="7"/><circle cx="152" cy="70" r="7"/><circle cx="174" cy="67" r="7"/><circle cx="192" cy="72" r="7"/></g>
+          <text x="150" y="92" text-anchor="middle" font-family="Berkshire Swash" font-size="18" fill="#c8202f">Noel</text>
+        </g>
+      </svg>
+      <svg class="popped" id="popped" viewBox="0 0 40 40"><use id="poppedUse" href="#iCane"/></svg>
+    </div>
+    <div class="result" id="result">&nbsp;</div>
+    <div class="invlab">What's inside (10 treats)</div>
+    <div class="inv" id="inv"></div>
+  </div>
+
+  <main class="panel">
+    <!-- 0 -->
+    <section class="scene">
+      <div class="kicker">The question</div>
+      <h1 class="q">A stocking holds 10 treats: one <span class="g">gold coin</span> worth $5, three <span class="ch">chocolate coins</span> worth $1 each, and six <span class="cn">candy canes</span> worth nothing.</h1>
+      <h1 class="q2">Reach in and pull one at random. What's the <em>expected value</em>?</h1>
+    </section>
+
+    <!-- 1 -->
+    <section class="scene">
+      <div class="kicker">Gut check</div>
+      <h2>No math yet. If you reached in again and again (putting the treat back each time), about how much would one grab be worth?</h2>
+      <div class="choices">
+        <button class="choice">$0.80</button>
+        <button class="choice">$2</button>
+        <button class="choice">$3</button>
+        <button class="choice">$5</button>
+      </div>
+      <p class="lead">Lock in a guess. We'll check it at the end.</p>
+    </section>
+
+    <!-- 2 -->
+    <section class="scene">
+      <div class="kicker">One grab</div>
+      <h2>Reach in. What did you get?</h2>
+      <button id="grabOne" class="big">Reach in</button>
+      <div class="strip" id="strip"></div>
+      <p class="note hidden" id="oneNote">A grab pays <b>$5</b>, <b>$1</b>, or <b>nothing</b>. Most of the time it's a candy cane.</p>
+    </section>
+
+    <!-- 3 -->
+    <section class="scene">
+      <div class="kicker">The long run</div>
+      <h2>Now grab a <span class="g">lot</span>. The treat goes back in each time. Watch the average.</h2>
+      <div class="btns">
+        <button data-n="100">×100</button>
+        <button data-n="1000">×1,000</button>
+        <button data-n="10000">×10,000</button>
+        <button id="reset" class="ghost">Reset</button>
+      </div>
+      <div class="stats">
+        <div><span class="lab">Grabs</span><span class="val" id="sN">0</span></div>
+        <div><span class="lab">Total won</span><span class="val" id="sTotal">$0</span></div>
+        <div class="avg"><span class="lab">Average per grab</span><span class="val" id="sAvg">—</span></div>
+      </div>
+      <div class="longrow">
+        <canvas id="chart1"></canvas>
+        <div class="bars" id="bars"></div>
+      </div>
+      <p class="note">Average = total won ÷ grabs. The bars show how often each kind of treat came out.</p>
+    </section>
+
+    <!-- 4 -->
+    <section class="scene">
+      <div class="kicker">On paper</div>
+      <div class="board">
+        <div class="tbl">
+          <div class="th rv" data-s="1">X</div>
+          <div class="th rv" data-s="2">p(X)</div>
+          <div class="th rv" data-s="3">X · p(X)</div>
+
+          <div class="td rv" data-s="1" data-row="0">$5<small>1 treat</small></div>
+          <div class="td rv" data-s="2" data-row="0"><span class="frac"><span>1</span><span>10</span></span></div>
+          <div class="td rv" data-s="3" data-row="0">5 · <span class="frac"><span>1</span><span>10</span></span> = 0.50</div>
+
+          <div class="td rv d1" data-s="1" data-row="1">$1<small>3 treats</small></div>
+          <div class="td rv d1" data-s="2" data-row="1"><span class="frac"><span>3</span><span>10</span></span></div>
+          <div class="td rv d1" data-s="3" data-row="1">1 · <span class="frac"><span>3</span><span>10</span></span> = 0.30</div>
+
+          <div class="td rv d2" data-s="1" data-row="2">$0<small>6 treats</small></div>
+          <div class="td rv d2" data-s="2" data-row="2"><span class="frac"><span>6</span><span>10</span></span></div>
+          <div class="td rv d2" data-s="3" data-row="2">0 · <span class="frac"><span>6</span><span>10</span></span> = 0</div>
+        </div>
+        <div class="sum rv" data-s="4">E(X) = 0.50 + 0.30 + 0 = <span class="circ">$0.80</span></div>
+      </div>
+      <div class="cap" id="cap"></div>
+    </section>
+
+    <!-- 5 -->
+    <section class="scene">
+      <div class="kicker">The payoff</div>
+      <p class="bigline">The board said <span class="g">$0.80</span>. The stocking says <span class="g" id="pAvg">—</span>.</p>
+      <canvas id="chart2"></canvas>
+      <div class="allten" id="allten"></div>
+      <p class="note trap"><b>The trap:</b> averaging only the money treats ($5, $1, $1, $1) gives $8 ÷ 4 = $2. But 6 of the 10 treats are candy canes worth $0, and they pull the average down to $0.80. Every treat counts, including the zeros.</p>
+      <p class="note" id="pGuess" style="margin-top:10px"></p>
+    </section>
+  </main>
+
+  <footer>
+    <button class="nav" id="backBtn">← Back</button>
+    <div class="dots" id="dots"></div>
+    <button class="nav primary" id="nextBtn">Next →</button>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  // the 10 treats: type 0 = gold ($5), 1 = chocolate ($1), 2 = candy cane ($0)
+  const TREATS = [0, 1, 1, 1, 2, 2, 2, 2, 2, 2];
+  const VAL = [5, 1, 0], ICON = ['iGold', 'iChoc', 'iCane'], NAME = ['gold coin', 'chocolate coin', 'candy cane'];
+  const COL = ['#f2b632', '#a0663d', '#e8e0d6'];
+  const icon = (t, cls) => `<svg class="${cls || ''}" viewBox="0 0 40 40"><use href="#${ICON[t]}"/></svg>`;
+
+  // inventory
+  const slots = TREATS.map(t => {
+    const d = document.createElement('div');
+    d.className = 'slot'; d.dataset.t = t; d.innerHTML = icon(t);
+    $('inv').appendChild(d); return d;
+  });
+  const hitSlot = i => slots.forEach((s, j) => s.classList.toggle('hit', j === i));
+  // payoff row of all ten
+  $('allten').innerHTML = TREATS.map(t => icon(t)).join('') +
+    '<span>&nbsp; All 10 treats together: $5 + $1 + $1 + $1 = $8. &nbsp;$8 ÷ 10 = <b>$0.80 a grab</b>.</span>';
+
+  // ---------- sound ----------
+  let actx = null, soundOn = true;
+  function tone(freq, dur, vol, when, type) {
+    if (!soundOn) return;
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      const t0 = actx.currentTime + (when || 0);
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g).connect(actx.destination);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch (e) {}
+  }
+  const rustle = () => { for (let t = 0; t < 0.5; t += 0.04) tone(1800 + Math.random() * 1600, 0.02, 0.015, t, 'square'); };
+  const jingle = n => { for (let i = 0; i < n; i++) { tone(2093, 0.25, 0.05, i * 0.07); tone(2637, 0.2, 0.03, i * 0.07 + 0.02); } };
+  const plunk = () => tone(392, 0.25, 0.05, 0, 'triangle');
+  $('soundBtn').onclick = () => { soundOn = !soundOn; $('soundBtn').textContent = 'Sound: ' + (soundOn ? 'on' : 'off'); };
+
+  // ---------- grabbing ----------
+  const stocking = $('stocking'), popped = $('popped');
+  function popTreat(t) {
+    $('poppedUse').setAttribute('href', '#' + ICON[t]);
+    popped.animate([
+      { opacity: 0, transform: 'translate(-50%, 60%) scale(.4)' },
+      { opacity: 1, transform: 'translate(-50%, -55%) scale(1.25)', offset: .55 },
+      { opacity: 1, transform: 'translate(-50%, -40%) scale(1)' }],
+      { duration: 650, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' });
+  }
+  function hidePop() { popped.getAnimations().forEach(a => a.cancel()); popped.style.opacity = 0; }
+  function showResult(i) {
+    const t = TREATS[i], v = VAL[t], r = $('result');
+    r.innerHTML = v ? `A ${NAME[t]}! <span class="pay">$${v}</span>` : `A candy cane. <span class="nopay">$0</span>`;
+    r.classList.remove('flash'); void r.offsetWidth; r.classList.add('flash');
+    hitSlot(i);
+    v === 5 ? jingle(4) : v === 1 ? jingle(1) : plunk();
+  }
+  const randTreat = () => Math.floor(Math.random() * TREATS.length);
+
+  // ---------- stats ----------
+  const st = { n: 0, total: 0, hist: [], counts: [0, 0, 0] };
+  function record(i) { const t = TREATS[i]; st.n++; st.total += VAL[t]; st.counts[t]++; st.hist.push(st.total / st.n); }
+  const money = v => '$' + v.toFixed(2);
+  const barEls = [0, 1, 2].map(t => {
+    const d = document.createElement('div');
+    d.className = 'bar';
+    d.innerHTML = `<div class="pct">—</div><div class="fill" style="background:${COL[t]}"></div>${icon(t, 'ic')}<div class="pp">$${VAL[t]}</div>`;
+    $('bars').appendChild(d); return d;
+  });
+  function updateStats() {
+    $('sN').textContent = st.n.toLocaleString();
+    $('sTotal').textContent = '$' + st.total.toLocaleString();
+    const a = st.n ? money(st.total / st.n) : '—';
+    $('sAvg').textContent = a; $('pAvg').textContent = a;
+    barEls.forEach((d, t) => {
+      const f = st.n ? st.counts[t] / st.n : 0;
+      d.querySelector('.pct').textContent = st.n ? Math.round(f * 100) + '%' : '—';
+      d.querySelector('.fill').style.height = Math.min(100, f / 0.7 * 100) + '%';   // 70% would fill the column
+    });
+    drawAll();
+  }
+
+  // ---------- one grab ----------
+  let busy = false;
+  const strip = $('strip');
+  $('grabOne').onclick = () => {
+    if (busy) return;
+    busy = true; setControls();
+    $('result').innerHTML = '&nbsp;'; hitSlot(-1); hidePop();
+    stocking.classList.add('wiggle'); rustle();
+    const i = randTreat();
+    setTimeout(() => {
+      stocking.classList.remove('wiggle');
+      popTreat(TREATS[i]);
+      setTimeout(() => {
+        record(i); updateStats(); showResult(i);
+        const t = TREATS[i], c = document.createElement('div');
+        c.className = 'chip t' + VAL[t]; c.textContent = '$' + VAL[t];
+        strip.appendChild(c);
+        while (strip.children.length > 14) strip.removeChild(strip.firstChild);
+        if (strip.children.length >= 3) $('oneNote').classList.remove('hidden');
+        busy = false; setControls();
+      }, 450);
+    }, 700);
+  };
+
+  // ---------- bursts ----------
+  let afterBurst = null;
+  function burst(n, dur, done) {
+    if (busy) return;
+    busy = true; setControls();
+    $('result').innerHTML = '&nbsp;'; hidePop();
+    stocking.classList.add('wiggle');
+    const t0 = performance.now();
+    let made = 0, last = 0;
+    function frame(now) {
+      const k = Math.max(0, Math.min(1, (now - t0) / dur));
+      const want = Math.floor(n * (k < 1 ? Math.pow(k, 1.4) : 1));
+      while (made < want) { last = randTreat(); record(last); made++; }
+      hitSlot(last);
+      updateStats();
+      if (k < 1) { requestAnimationFrame(frame); return; }
+      stocking.classList.remove('wiggle');
+      popTreat(TREATS[last]); showResult(last);
+      busy = false; setControls();
+      const cb = done || afterBurst; afterBurst = null;
+      if (cb) cb();
+    }
+    requestAnimationFrame(frame);
+  }
+  const durFor = n => (n <= 100 ? 2000 : n <= 1000 ? 3000 : 4200);
+  document.querySelectorAll('.btns button[data-n]').forEach(b => {
+    b.onclick = () => { const n = +b.dataset.n; burst(n, durFor(n)); };
+  });
+  $('reset').onclick = () => {
+    if (busy) return;
+    st.n = 0; st.total = 0; st.hist = []; st.counts = [0, 0, 0];
+    strip.innerHTML = ''; $('oneNote').classList.add('hidden');
+    $('result').innerHTML = '&nbsp;'; hitSlot(-1); hidePop();
+    updateStats();
+  };
+  function setControls() {
+    $('grabOne').disabled = busy;
+    document.querySelectorAll('.btns button').forEach(b => b.disabled = busy);
+  }
+
+  // ---------- chart ----------
+  let targetProg = 0;
+  const EV = 0.8, YMAX = 2;
+  function drawChart(cv, showTarget) {
+    const w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return;
+    const dpr = window.devicePixelRatio || 1;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    }
+    const c = cv.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, w, h);
+    const L = 50, Rr = 14, T = 12, B = 26, pw = w - L - Rr, ph = h - T - B;
+    const y = v => T + ph * (1 - v / YMAX);
+    c.font = '700 13px Nunito, sans-serif';
+    c.textBaseline = 'middle';
+    for (let v = 0; v <= YMAX + 1e-9; v += 0.5) {
+      c.strokeStyle = 'rgba(255,255,255,.10)'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(L, y(v)); c.lineTo(L + pw, y(v)); c.stroke();
+      c.fillStyle = '#e0b9b4'; c.textAlign = 'right'; c.fillText('$' + v.toFixed(2), L - 8, y(v));
+    }
+    const n = st.hist.length, xmax = Math.max(10, n);
+    c.fillStyle = '#e0b9b4';
+    c.textAlign = 'right'; c.fillText(xmax.toLocaleString() + ' grabs', L + pw, h - 10);
+    c.textAlign = 'left'; c.fillText('0', L, h - 10);
+    if (showTarget && targetProg > 0) {
+      c.save();
+      c.strokeStyle = '#f2b632'; c.lineWidth = 3; c.setLineDash([9, 7]);
+      c.beginPath(); c.moveTo(L, y(EV)); c.lineTo(L + pw * targetProg, y(EV)); c.stroke();
+      c.restore();
+      if (targetProg >= 1) {
+        c.fillStyle = '#f2b632'; c.font = '900 15px Nunito, sans-serif'; c.textAlign = 'right';
+        c.fillText('E(X) = $0.80', L + pw - 4, y(EV) - 16);
+      }
+    }
+    if (!n) return;
+    c.save(); c.beginPath(); c.rect(L, T, pw + Rr, ph); c.clip();
+    const step = Math.max(1, Math.floor(n / (pw * 1.5)));
+    c.strokeStyle = '#fbf1e3'; c.lineWidth = 2.5; c.lineJoin = 'round';
+    c.beginPath();
+    for (let i = 0; i < n; i += step) {
+      const x = L + pw * (i + 1) / xmax;
+      const vv = Math.min(YMAX + .5, st.hist[i]);
+      i === 0 ? c.moveTo(x, y(vv)) : c.lineTo(x, y(vv));
+    }
+    const xl = L + pw * n / xmax, yl = y(Math.min(YMAX, st.hist[n - 1]));
+    c.lineTo(xl, yl); c.stroke();
+    c.fillStyle = '#fbf1e3'; c.beginPath(); c.arc(xl, yl, 5, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+  function drawAll() { drawChart($('chart1'), false); drawChart($('chart2'), true); }
+  window.addEventListener('resize', drawAll);
+
+  // ---------- chalkboard steps ----------
+  const MAXSTEP = 4;
+  const CAPS = [
+    "Same question, now the way you'd write it on paper. Four steps. Click <b>Next</b> for each one.",
+    "<b>Step 1 · List the outcomes, X.</b> A grab is worth $5 (1 treat), $1 (3 treats), or $0 (6 treats). The candy canes get a row too.",
+    "<b>Step 2 · Probabilities, p(X).</b> Every treat is equally likely, so count treats out of 10. Check: 1 + 3 + 6 = 10.",
+    "<b>Step 3 · Multiply across.</b> 5 · 1/10 = 0.50. &nbsp;1 · 3/10 = 0.30. &nbsp;The candy cane row is 0.",
+    "<b>Step 4 · Add up the last column.</b> That sum is the expected value: <b>$0.80 per grab</b>."
+  ];
+  let bStep = 0;
+  const rvs = [...document.querySelectorAll('.board .rv')];
+  function setBoard(s) {
+    bStep = s;
+    rvs.forEach(el => el.classList.toggle('on', +el.dataset.s <= s));
+    $('cap').innerHTML = CAPS[s];
+    if (s === 1) flashRows(); else { clearTimeout(flashTimer); highlight(null); }
+    updateNav();
+  }
+  // board row r = treat type r
+  function highlight(row) {
+    $('inv').classList.toggle('hl', row !== null);
+    slots.forEach(s => s.classList.toggle('lit', row !== null && +s.dataset.t === row));
+    document.querySelectorAll('.td').forEach(td => td.classList.toggle('rowhl', row !== null && +td.dataset.row === row));
+  }
+  let flashTimer = null;
+  function flashRows() {
+    clearTimeout(flashTimer);
+    let r = 0;
+    (function nextRow() {
+      highlight(r < 3 ? r : null);
+      if (r < 3) flashTimer = setTimeout(nextRow, r === 0 ? 1100 : 1000);
+      r++;
+    })();
+  }
+  document.querySelectorAll('.td').forEach(td => {
+    td.addEventListener('mouseenter', () => { if (td.classList.contains('on')) { clearTimeout(flashTimer); highlight(+td.dataset.row); } });
+    td.addEventListener('mouseleave', () => highlight(null));
+  });
+
+  // ---------- gut check ----------
+  let guess = null;
+  document.querySelectorAll('.choice').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('.choice').forEach(x => x.classList.toggle('on', x === b));
+      guess = b.textContent;
+    };
+  });
+
+  // ---------- payoff ----------
+  function animateTarget() {
+    const t0 = performance.now();
+    (function f(now) {
+      targetProg = Math.max(0, Math.min(1, (now - t0) / 1100));
+      drawAll();
+      if (targetProg < 1) requestAnimationFrame(f);
+    })(t0);
+  }
+  function enterPayoff() {
+    targetProg = 0;
+    $('pGuess').textContent = guess ? `Your gut said ${guess}.` : '';
+    if (busy) afterBurst = animateTarget;
+    else if (st.n < 2000) burst(5000, 4000, animateTarget);
+    else animateTarget();
+  }
+
+  // ---------- navigation ----------
+  const scenes = [...document.querySelectorAll('.scene')];
+  const BOARD = 4, PAYOFF = 5;
+  let cur = 0;
+  scenes.forEach((_, i) => {
+    const d = document.createElement('button');
+    d.className = 'dot'; d.setAttribute('aria-label', 'Scene ' + (i + 1));
+    d.onclick = () => show(i, false);
+    $('dots').appendChild(d);
+  });
+  function show(i, fromBack) {
+    cur = i;
+    scenes.forEach((s, j) => s.classList.toggle('active', j === i));
+    [...$('dots').children].forEach((d, j) => d.classList.toggle('on', j === i));
+    if (i !== BOARD) { clearTimeout(flashTimer); highlight(null); }
+    if (i === BOARD) setBoard(fromBack ? MAXSTEP : 0);
+    if (i === PAYOFF) enterPayoff();
+    updateNav();
+    requestAnimationFrame(drawAll);
+  }
+  function updateNav() {
+    $('backBtn').disabled = cur === 0;
+    $('nextBtn').disabled = cur === scenes.length - 1;
+    $('nextBtn').textContent = (cur === BOARD && bStep < MAXSTEP) ? 'Next step →' : 'Next →';
+  }
+  function next() {
+    if (cur === BOARD && bStep < MAXSTEP) { setBoard(bStep + 1); return; }
+    if (cur < scenes.length - 1) show(cur + 1, false);
+  }
+  function back() {
+    if (cur === BOARD && bStep > 0) { setBoard(bStep - 1); return; }
+    if (cur > 0) show(cur - 1, true);
+  }
+  $('nextBtn').onclick = next;
+  $('backBtn').onclick = back;
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); next(); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); back(); }
+  });
+
+  show(0, false);
+  updateStats();
+})();
+</script>
+</body>
+</html>

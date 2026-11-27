@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snowboard Trick · Expected Value</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Nunito:wght@400;600;800;900&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sky1:#bfe0fb; --sky2:#eef7ff; --ink:#13294b; --soft:#4d6283;
+  --red:#e63946; --red-d:#a8202b; --blue:#1d8fe1; --gold:#f4a300; --snow:#ffffff;
+  --board:#233a2f; --chalk:#f3f1e6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:linear-gradient(180deg,var(--sky1) 0%,var(--sky2) 70%);color:var(--ink);font-family:'Nunito',system-ui,sans-serif;overflow:hidden}
+button{font:inherit;cursor:pointer}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto 1fr auto;height:100vh}
+header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:12px 28px}
+header a{color:var(--soft);text-decoration:none;font-weight:800}
+header a:hover{color:var(--ink)}
+.ep{font-family:'Russo One',sans-serif;color:var(--soft);font-size:18px;letter-spacing:.03em}
+.ep b{color:var(--red);font-weight:400}
+.ghost{background:rgba(255,255,255,.6);border:1.5px solid rgba(19,41,75,.25);color:var(--soft);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:700}
+.ghost:hover{color:var(--ink);border-color:var(--ink)}
+
+/* ---------- slope ---------- */
+.stage{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;gap:12px;padding:0 16px}
+.bug{display:flex;background:#fff;border-radius:14px;box-shadow:0 8px 22px rgba(19,41,75,.18);overflow:hidden;border:2px solid var(--ink)}
+.bug .cell{padding:6px 18px;text-align:center;border-right:2px solid #e3ebf5}
+.bug .cell:last-child{border-right:none;background:var(--ink);color:#fff}
+.bug .k{font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:900;color:var(--soft)}
+.bug .cell:last-child .k{color:#9fb6d8}
+.bug .v{font-family:'Russo One',sans-serif;font-size:clamp(22px,2.2vw,32px);line-height:1.15;min-width:2.4ch}
+.bug .v.ok{color:#18a058} .bug .v.no{color:var(--red)} .bug .v.off{color:#c7d3e3}
+#slope{width:min(44vw,640px);height:auto;display:block;border-radius:18px;box-shadow:0 14px 30px rgba(19,41,75,.22);background:#fff}
+#rider{transform-box:fill-box;transform-origin:50% 100%}
+.rules{font-family:'Russo One',sans-serif;font-size:16px;color:var(--soft);letter-spacing:.02em;text-align:center}
+.rules b{color:var(--red);font-weight:400}
+.rules i{font-style:normal;color:var(--gold)}
+
+/* ---------- panel / scenes ---------- */
+.panel{position:relative;padding:10px 44px 10px 12px;min-height:0;display:flex;align-items:center}
+.scene{display:none;width:100%}
+.scene.active{display:block;animation:fadeIn .45s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.kicker{font-family:'Russo One',sans-serif;color:var(--red);font-size:16px;letter-spacing:.1em;margin-bottom:10px;text-transform:uppercase}
+h1.q{font-size:clamp(22px,2.4vw,36px);line-height:1.25;margin:0 0 18px;font-weight:900}
+h1.q2{font-size:clamp(22px,2.4vw,36px);line-height:1.3;margin:0;font-weight:700;color:var(--soft)}
+h1.q2 em{font-style:normal;color:var(--ink);border-bottom:5px solid var(--gold)}
+h2{font-size:clamp(22px,2.3vw,34px);line-height:1.2;margin:0 0 20px;font-weight:900}
+.r{color:var(--red)} .b{color:var(--blue)} .g{color:var(--gold)}
+.lead{font-size:clamp(17px,1.5vw,22px);line-height:1.5;color:var(--soft);margin:0 0 18px}
+.lead b{color:var(--ink)}
+
+.choices{display:flex;flex-wrap:wrap;gap:14px;margin:8px 0 22px}
+.choice{background:#fff;border:2.5px solid var(--ink);color:var(--ink);border-radius:14px;padding:14px 28px;font-size:clamp(20px,2vw,30px);font-weight:900;transition:.15s;box-shadow:0 4px 0 var(--ink)}
+.choice:hover{transform:translateY(-2px)}
+.choice.on{background:var(--red);color:#fff;border-color:var(--red-d);box-shadow:0 4px 0 var(--red-d)}
+
+.go{background:var(--red);color:#fff;border:none;border-radius:14px;padding:14px 34px;font-family:'Russo One',sans-serif;letter-spacing:.04em;font-size:clamp(22px,2.2vw,30px);box-shadow:0 5px 0 var(--red-d)}
+.go:active{transform:translateY(3px);box-shadow:0 2px 0 var(--red-d)}
+.go:disabled,.btns button:disabled{opacity:.4;cursor:default}
+.strip{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 16px;min-height:44px;align-items:center}
+.strip .t{font-size:14px;color:var(--soft);font-weight:800;margin-right:4px}
+.chip{font-family:'Russo One',sans-serif;font-size:19px;padding:6px 13px;border-radius:9px;animation:fadeIn .3s;color:#fff}
+.chip.p0{background:#9aa9bf} .chip.p2{background:var(--blue)} .chip.p5{background:var(--gold);color:#3a2600}
+.note{font-size:clamp(16px,1.4vw,20px);color:var(--soft);line-height:1.5;margin:0;transition:opacity .4s}
+.note b{color:var(--ink)}
+.hidden{opacity:0}
+
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.btns button{background:#fff;color:var(--ink);border:2px solid var(--ink);border-radius:10px;padding:9px 18px;font-weight:900;font-size:19px;box-shadow:0 3px 0 var(--ink)}
+.btns button:not(.ghost):hover:not(:disabled){background:#fff5f5;color:var(--red)}
+.btns .ghost{font-size:15px;border-width:1.5px;padding:8px 16px;margin-left:auto;border-radius:999px;box-shadow:none;background:rgba(255,255,255,.6)}
+.stats{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:10px;margin-bottom:12px}
+.stats>div{background:#fff;border:2px solid var(--ink);border-radius:12px;padding:8px 14px}
+.slab{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);margin-bottom:2px;font-weight:900}
+.val{font-family:'Russo One',sans-serif;font-size:clamp(22px,2.2vw,32px)}
+.stats .avg{background:var(--ink);color:#fff} .stats .avg .slab{color:#9fb6d8} .stats .avg .val{color:var(--gold)}
+.longrow{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin-bottom:10px}
+canvas{width:100%;height:min(28vh,250px);display:block;background:#fff;border:2px solid var(--ink);border-radius:12px}
+.outs{background:#fff;border:2px solid var(--ink);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:9px;justify-content:center}
+.out .top{display:flex;justify-content:space-between;font-size:14px;font-weight:800;margin-bottom:3px}
+.out .top span:last-child{font-family:'Russo One',sans-serif}
+.out .track{height:12px;background:#e8eff8;border-radius:6px;overflow:hidden}
+.out .fill{height:100%;width:0;transition:width .15s}
+
+/* ---------- chalkboard (shared look across episodes) ---------- */
+.board{background:var(--board);border:10px solid #6b4a2b;border-radius:8px;padding:12px 24px 12px;
+  box-shadow:inset 0 0 60px rgba(0,0,0,.45),0 10px 30px rgba(19,41,75,.3);
+  font-family:'Kalam',cursive;color:var(--chalk)}
+#tree{width:100%;height:auto;display:block}
+#tree text{font-family:'Kalam',cursive;fill:var(--chalk)}
+#tree .br{stroke:var(--chalk);stroke-width:2.5;fill:none;stroke-linecap:round;transition:stroke .2s,stroke-width .2s}
+#tree .br.lit{stroke:#ffd877;stroke-width:4.5}
+#tree .end.lit{fill:#ffd877}
+.tbl{display:grid;grid-template-columns:.7fr 1.2fr 1fr;row-gap:2px;align-items:center;margin-top:4px}
+.th{font-size:clamp(20px,1.9vw,28px);font-weight:700;border-bottom:3px solid rgba(243,241,230,.7);padding-bottom:1px;text-align:center}
+.td{font-size:clamp(19px,1.8vw,27px);text-align:center;border-radius:8px;transition:background .2s}
+.td small{font-size:.58em;opacity:.75;margin-left:6px}
+.td.rowhl{background:rgba(255,255,255,.08)}
+.rv{opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
+.rv.on{opacity:1;transform:none}
+.rv.d1.on{transition-delay:.5s} .rv.d2.on{transition-delay:1s}
+.sum{margin-top:6px;font-size:clamp(20px,2vw,30px);text-align:right;padding-right:6px}
+.circ{display:inline-block;border:3px solid #ffd877;border-radius:50%;padding:0 12px;transform:rotate(-4deg);color:#ffd877}
+.cap{margin-top:10px;font-size:clamp(16px,1.4vw,20px);line-height:1.45;color:var(--soft);min-height:4.4em}
+.cap b{color:var(--ink)}
+
+/* ---------- payoff ---------- */
+.bigline{font-size:clamp(20px,2.1vw,30px);font-weight:900;margin:0 0 12px;line-height:1.3}
+#chart2{margin-bottom:12px}
+.ten{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:4px 0 10px}
+.grp{display:flex;gap:4px;padding:5px;border:2px dashed rgba(19,41,75,.3);border-radius:10px;align-items:center}
+.grp .lbl{font-size:13px;font-weight:800;color:var(--soft);margin-left:4px}
+.sq{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;font-family:'Russo One',sans-serif;font-size:13px;color:#fff}
+.sq.p0{background:#9aa9bf} .sq.p2{background:var(--blue)} .sq.p5{background:var(--gold);color:#3a2600}
+
+/* ---------- footer ---------- */
+footer{grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:22px;padding:10px 28px 16px}
+.nav{background:#fff;border:2px solid var(--ink);color:var(--ink);border-radius:999px;padding:9px 22px;font-weight:800;font-size:16px}
+.nav:disabled{opacity:.35;cursor:default}
+.nav.primary{background:var(--ink);color:#fff}
+.dots{display:flex;gap:9px}
+.dot{width:10px;height:10px;border-radius:50%;background:rgba(19,41,75,.2);border:none;padding:0}
+.dot.on{background:var(--red);transform:scale(1.3)}
+
+@media (max-width:860px){
+  body{overflow:auto}
+  .app{display:block;height:auto}
+  header{padding:10px 16px}
+  .ep{display:none}
+  #slope{width:94vw}
+  .panel{padding:10px 18px 20px}
+  footer{position:sticky;bottom:0;background:rgba(238,247,255,.96);gap:12px;padding:10px}
+  .stats{grid-template-columns:1fr 1fr}
+  .stats .avg{grid-column:1/-1}
+  .longrow{grid-template-columns:1fr}
+  .board{padding:10px;border-width:7px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <a href="../index.html">← All episodes</a>
+    <div class="ep">Winter · <b>Snowboard Trick</b></div>
+    <button id="soundBtn" class="ghost">Sound: on</button>
+  </header>
+
+  <div class="stage">
+    <div class="bug">
+      <div class="cell"><div class="k">Jump · +2</div><div class="v off" id="sb1">–</div></div>
+      <div class="cell"><div class="k">Flip · +3</div><div class="v off" id="sb2">–</div></div>
+      <div class="cell"><div class="k">Score</div><div class="v" id="sbPts">0</div></div>
+      <div class="cell"><div class="k">Runs</div><div class="v" id="sbRuns">0</div></div>
+    </div>
+    <svg id="slope" viewBox="0 0 600 360" aria-label="A snowy slope with two jumps and a snowboarder">
+      <defs>
+        <linearGradient id="skyg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8cc8f5"/><stop offset="1" stop-color="#dff0ff"/></linearGradient>
+        <linearGradient id="snowg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#eef5fc"/></linearGradient>
+      </defs>
+      <rect width="600" height="360" fill="url(#skyg)"/>
+      <circle cx="520" cy="58" r="26" fill="#fff6c9" opacity=".9"/>
+      <path d="M0 150 L90 70 L150 120 L230 40 L320 130 L400 60 L480 140 L600 80 V360 H0 Z" fill="#9dbbdb"/>
+      <path d="M230 40 L250 60 L238 58 L226 70 L214 56 Z M400 60 L420 82 L406 78 L394 88 L384 76 Z" fill="#f4f9ff"/>
+      <g fill="#2f6b5a">
+        <path d="M520 205 l12 -36 l12 36 Z"/><path d="M548 215 l10 -30 l10 30 Z"/><path d="M60 300 l12 -34 l12 34 Z"/><path d="M100 318 l10 -30 l10 30 Z"/>
+      </g>
+      <!-- the run: start, kicker 1, landing, kicker 2 (flip), landing -->
+      <path d="M0 64 L200 205 Q228 214 245 196 L250 212 L345 258 L425 280 Q445 284 455 266 L460 283 L600 340 V360 H0 Z" fill="url(#snowg)" stroke="#a9c3de" stroke-width="2"/>
+      <text x="218" y="236" font-family="Russo One" font-size="12" fill="#4d6283">JUMP</text>
+      <text x="428" y="306" font-family="Russo One" font-size="12" fill="#f4a300">FLIP</text>
+      <g id="puff" opacity="0" fill="#fff" stroke="#c9dbee" stroke-width="1.5">
+        <circle cx="0" cy="0" r="14"/><circle cx="-16" cy="4" r="10"/><circle cx="16" cy="3" r="11"/><circle cx="-6" cy="-10" r="9"/><circle cx="9" cy="-9" r="8"/>
+      </g>
+      <g id="riderPos" transform="translate(30,70)">
+        <g id="rider">
+          <rect x="-20" y="-4" width="40" height="7" rx="3.5" fill="#e63946" stroke="#13294b" stroke-width="1.5"/>
+          <path d="M-7 -4 L-3 -22 L4 -22 L8 -4" fill="#1d8fe1" stroke="#13294b" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M-6 -21 L-4 -38 L6 -38 L7 -21 Z" fill="#f4a300" stroke="#13294b" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M-4 -34 L-16 -28 M6 -34 L17 -30" stroke="#13294b" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="1" cy="-45" r="7" fill="#ffd9b8" stroke="#13294b" stroke-width="1.5"/>
+          <path d="M-6 -47 Q1 -58 8 -47 Z" fill="#e63946" stroke="#13294b" stroke-width="1.5"/>
+          <circle cx="1" cy="-55" r="2.5" fill="#fff"/>
+        </g>
+      </g>
+      <text id="callout" x="300" y="44" text-anchor="middle" font-family="Russo One" font-size="38" fill="#18a058" opacity="0">STOMPED!</text>
+    </svg>
+    <div class="rules">Jump: lands <b>80%</b> → +2 &nbsp;·&nbsp; Flip: lands <i>50%</i> → +3 more</div>
+  </div>
+
+  <main class="panel">
+    <!-- 0 -->
+    <section class="scene">
+      <div class="kicker">The question</div>
+      <h1 class="q">A snowboarder hits a jump. She lands it <span class="r">80%</span> of the time, for <span class="b">2 points</span>. If she lands it, she tries a bonus flip, which she lands <span class="g">50%</span> of the time, for <span class="g">3 more points</span>. If she falls on the jump, she gets 0 and doesn't try the flip.</h1>
+      <h1 class="q2">What's her <em>expected score</em>?</h1>
+    </section>
+
+    <!-- 1 -->
+    <section class="scene">
+      <div class="kicker">Gut check</div>
+      <h2>No math yet. Over a whole season of runs, about what would she average per run?</h2>
+      <div class="choices">
+        <button class="choice">2</button>
+        <button class="choice">2.8</button>
+        <button class="choice">3.5</button>
+        <button class="choice">5</button>
+      </div>
+      <p class="lead">Lock in a guess. We'll check it at the end.</p>
+    </section>
+
+    <!-- 2 -->
+    <section class="scene">
+      <div class="kicker">One run</div>
+      <h2>Drop in. Land the jump, and she goes for the flip.</h2>
+      <button id="runOne" class="go">Drop in</button>
+      <div class="strip" id="strip"><span class="t">Score each run:</span></div>
+      <p class="note hidden" id="oneNote">Three ways a run can end: <b>0</b> (fall on the jump), <b>2</b> (land the jump, fall on the flip), or <b>5</b> (land both, 2 + 3).</p>
+    </section>
+
+    <!-- 3 -->
+    <section class="scene">
+      <div class="kicker">The long run</div>
+      <h2>A whole season of runs. Watch the average score.</h2>
+      <div class="btns">
+        <button data-n="100">×100 runs</button>
+        <button data-n="1000">×1,000</button>
+        <button data-n="10000">×10,000</button>
+        <button id="reset" class="ghost">Reset</button>
+      </div>
+      <div class="stats">
+        <div><span class="slab">Runs</span><span class="val" id="sN">0</span></div>
+        <div><span class="slab">Total points</span><span class="val" id="sPts">0</span></div>
+        <div class="avg"><span class="slab">Avg score / run</span><span class="val" id="sAvg">—</span></div>
+      </div>
+      <div class="longrow">
+        <canvas id="chart1"></canvas>
+        <div class="outs" id="outs"></div>
+      </div>
+      <p class="note">Average = total points ÷ runs. The bars show how often each ending happens.</p>
+    </section>
+
+    <!-- 4 -->
+    <section class="scene">
+      <div class="kicker">On paper</div>
+      <div class="board">
+        <svg id="tree" viewBox="0 0 640 150" class="rv" data-s="1">
+          <text x="8" y="80" font-size="20">jump</text>
+          <path class="br" id="bLand1" d="M60 74 L200 36"/>
+          <path class="br" id="bFall1" d="M60 84 L200 122"/>
+          <text x="92" y="40" font-size="17">land 0.8</text>
+          <text x="98" y="128" font-size="17">fall 0.2</text>
+          <text x="208" y="42" font-size="20">flip</text>
+          <text class="end" id="e0" x="208" y="128" font-size="20">0 pts</text>
+          <path class="br" id="bLand2" d="M252 34 L400 14"/>
+          <path class="br" id="bFall2" d="M252 44 L400 70"/>
+          <text x="296" y="16" font-size="17">land 0.5</text>
+          <text x="300" y="76" font-size="17">fall 0.5</text>
+          <text class="end" id="e2" x="408" y="20" font-size="20">5 pts (2 + 3)</text>
+          <text class="end" id="e1" x="408" y="76" font-size="20">2 pts</text>
+        </svg>
+        <div class="tbl">
+          <div class="th rv" data-s="2">X</div>
+          <div class="th rv" data-s="3">p(X)</div>
+          <div class="th rv" data-s="4">X · p(X)</div>
+
+          <div class="td rv" data-s="2" data-row="0">0<small>fall</small></div>
+          <div class="td rv" data-s="3" data-row="0">0.2</div>
+          <div class="td rv" data-s="4" data-row="0">0</div>
+
+          <div class="td rv d1" data-s="2" data-row="1">2<small>land, fall</small></div>
+          <div class="td rv d1" data-s="3" data-row="1">0.8 · 0.5 = 0.4</div>
+          <div class="td rv d1" data-s="4" data-row="1">2 · 0.4 = 0.8</div>
+
+          <div class="td rv d2" data-s="2" data-row="2">5<small>land, land</small></div>
+          <div class="td rv d2" data-s="3" data-row="2">0.8 · 0.5 = 0.4</div>
+          <div class="td rv d2" data-s="4" data-row="2">5 · 0.4 = 2.0</div>
+        </div>
+        <div class="sum rv" data-s="5">E(X) = 0 + 0.8 + 2.0 = <span class="circ">2.8 points</span></div>
+      </div>
+      <div class="cap" id="cap"></div>
+    </section>
+
+    <!-- 5 -->
+    <section class="scene">
+      <div class="kicker">The payoff</div>
+      <p class="bigline">The board said <span class="r">2.8</span>. The slope says <span class="r" id="pAvg">—</span>.</p>
+      <canvas id="chart2"></canvas>
+      <div class="ten">
+        <div class="grp"><div class="sq p0">0</div><div class="sq p0">0</div><span class="lbl">2 falls</span></div>
+        <div class="grp"><div class="sq p2">2</div><div class="sq p2">2</div><div class="sq p2">2</div><div class="sq p2">2</div><span class="lbl">= 8</span></div>
+        <div class="grp"><div class="sq p5">5</div><div class="sq p5">5</div><div class="sq p5">5</div><div class="sq p5">5</div><span class="lbl">= 20</span></div>
+      </div>
+      <p class="note">In a typical 10 runs: about 2 falls, 4 jump-only, 4 with the flip. That's 0 + 8 + 20 = 28 points, and 28 ÷ 10 = <b>2.8 a run</b>.</p>
+      <p class="note" style="margin-top:8px">Not 3.5: averaging 2 and 5 ignores the falls, and it pretends 2 and 5 are equally likely. Weight each score by how often it happens.</p>
+      <p class="note" id="pGuess" style="margin-top:8px"></p>
+    </section>
+  </main>
+
+  <footer>
+    <button class="nav" id="backBtn">← Back</button>
+    <div class="dots" id="dots"></div>
+    <button class="nav primary" id="nextBtn">Next →</button>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const P1 = 0.8, P2 = 0.5, EV = 2.8;
+
+  // ---------- sound ----------
+  let actx = null, soundOn = true;
+  function ctx() { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); return actx; }
+  function tone(freq, dur, vol, when, type) {
+    if (!soundOn) return;
+    try {
+      const a = ctx(), t0 = a.currentTime + (when || 0);
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = type || 'triangle'; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g).connect(a.destination);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch (e) {}
+  }
+  function noise(dur, vol, freq) {
+    if (!soundOn) return;
+    try {
+      const a = ctx(), len = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.5);
+      const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+      f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = vol;
+      src.buffer = buf; src.connect(f).connect(g).connect(a.destination); src.start();
+    } catch (e) {}
+  }
+  const carve = () => noise(0.5, 0.12, 1800);
+  const thump = () => { tone(110, 0.12, 0.12); noise(0.25, 0.15, 900); };
+  const crash = () => { noise(0.6, 0.3, 700); tone(180, 0.3, 0.06, 0, 'sawtooth'); };
+  const cheer = () => [659, 784, 988, 1319].forEach((f, i) => tone(f, 0.16, 0.05, i * 0.08, 'square'));
+  $('soundBtn').onclick = () => { soundOn = !soundOn; $('soundBtn').textContent = 'Sound: ' + (soundOn ? 'on' : 'off'); };
+
+  // ---------- rider motion ----------
+  const pos = $('riderPos'), rider = $('rider'), puff = $('puff'), callout = $('callout');
+  let rx = 30, ry = 70, rot = 37;
+  function place(x, y, r) { rx = x; ry = y; rot = r; pos.setAttribute('transform', `translate(${x},${y}) rotate(${r})`); }
+  const bez = (a, b, c, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c;
+  // segment: { to, ctrl?, rot, ms, ease }
+  function move(segs, done) {
+    let i = 0;
+    (function nextSeg() {
+      if (i >= segs.length) { done && done(); return; }
+      const s = segs[i++], from = [rx, ry], r0 = rot, ctrl = s.ctrl || [(from[0] + s.to[0]) / 2, (from[1] + s.to[1]) / 2];
+      const t0 = performance.now();
+      if (s.onStart) s.onStart();
+      (function frame(now) {
+        let k = Math.min(1, (now - t0) / s.ms);
+        const e = s.ease === 'in' ? k * k : s.ease === 'out' ? 1 - (1 - k) * (1 - k) : k;
+        pos.setAttribute('transform', `translate(${bez(from[0], ctrl[0], s.to[0], e)},${bez(from[1], ctrl[1], s.to[1], e)}) rotate(${r0 + (s.rot - r0) * e})`);
+        if (k < 1) requestAnimationFrame(frame);
+        else { rx = s.to[0]; ry = s.to[1]; rot = s.rot; nextSeg(); }
+      })(t0);
+    })();
+  }
+  function poof(x, y) {
+    puff.setAttribute('transform', `translate(${x},${y})`);
+    puff.animate([{ opacity: 0, transform: `translate(${x}px,${y}px) scale(.3)` }, { opacity: 1, transform: `translate(${x}px,${y}px) scale(1.3)`, offset: .3 }, { opacity: 0, transform: `translate(${x}px,${y}px) scale(1.8)` }], { duration: 900 });
+  }
+  function flash(txt, col) {
+    callout.textContent = txt; callout.setAttribute('fill', col);
+    callout.animate([{ opacity: 0 }, { opacity: 1, offset: .2 }, { opacity: 1, offset: .75 }, { opacity: 0 }], { duration: 1200 });
+  }
+  const START = () => place(30, 70, 37);
+
+  // part 1: ride, launch, and land or fall on the jump
+  function doJump(land, done) {
+    START();
+    carve();
+    move([
+      { to: [205, 201], rot: 37, ms: 900, ease: 'in' },
+      { to: [243, 193], ctrl: [230, 212], rot: -22, ms: 230 },
+      { to: [345, 255], ctrl: [292, 96], rot: land ? 24 : 70, ms: 760 }
+    ], () => {
+      if (land) {
+        thump(); flash('LANDED +2', '#1d8fe1');
+        done();
+      } else {
+        crash(); poof(350, 254); flash('WIPEOUT', '#e63946');
+        move([{ to: [378, 268], rot: 110, ms: 450, ease: 'out' }], done);
+      }
+    });
+  }
+  // part 2: ride to the second kicker and try the flip
+  function doFlip(land, done) {
+    move([
+      { to: [452, 263], ctrl: [410, 286], rot: -25, ms: 700 },
+      { to: [560, 320], ctrl: [505, 148], rot: land ? -25 - 360 + 47 : -25 - 250, ms: 900 }
+    ], () => {
+      if (land) {
+        thump(); cheer(); flash('STOMPED! +3', '#18a058');
+        move([{ to: [592, 334], rot: 22 - 360, ms: 400, ease: 'out' }], done);
+      } else {
+        crash(); poof(562, 322); flash('WIPEOUT', '#e63946');
+        move([{ to: [585, 332], rot: -25 - 250 - 40, ms: 450, ease: 'out' }], done);
+      }
+    });
+  }
+
+  // ---------- score bug ----------
+  function sb(id, val) {
+    const el = $(id);
+    el.className = 'v' + (val === null ? ' off' : val === true ? ' ok' : val === false ? ' no' : '');
+    el.textContent = val === null ? '–' : val === true ? '✓' : val === false ? '✗' : val;
+  }
+
+  // ---------- stats ----------
+  const st = { n: 0, pts: 0, hist: [], ends: { 0: 0, 2: 0, 5: 0 } };
+  function run() {
+    const j = Math.random() < P1, f = Math.random() < P2;
+    return { j, f, pts: j ? (f ? 5 : 2) : 0 };
+  }
+  function record(r) { st.n++; st.pts += r.pts; st.ends[r.pts]++; st.hist.push(st.pts / st.n); }
+  const OUTS = [[0, '0 pts: fall on the jump', '#9aa9bf'], [2, '2 pts: land jump, fall on flip', '#1d8fe1'], [5, '5 pts: land both', '#f4a300']];
+  const outEls = OUTS.map(([k, lab, col]) => {
+    const d = document.createElement('div');
+    d.className = 'out';
+    d.innerHTML = `<div class="top"><span>${lab}</span><span>—</span></div><div class="track"><div class="fill" style="background:${col}"></div></div>`;
+    $('outs').appendChild(d); return [k, d];
+  });
+  function updateStats() {
+    $('sN').textContent = st.n.toLocaleString();
+    $('sPts').textContent = st.pts.toLocaleString();
+    const a = st.n ? (st.pts / st.n).toFixed(2) : '—';
+    $('sAvg').textContent = a; $('pAvg').textContent = a;
+    $('sbRuns').textContent = st.n > 9999 ? Math.round(st.n / 1000) + 'k' : st.n;
+    outEls.forEach(([k, d]) => {
+      const f = st.n ? st.ends[k] / st.n : 0;
+      d.querySelector('.top span:last-child').textContent = st.n ? Math.round(f * 100) + '%' : '—';
+      d.querySelector('.fill').style.width = (f * 100) + '%';
+    });
+    drawAll();
+  }
+
+  // ---------- one run ----------
+  let busy = false;
+  const strip = $('strip');
+  $('runOne').onclick = () => {
+    if (busy) return;
+    busy = true; setControls();
+    const r = run();
+    sb('sb1', null); sb('sb2', null); sb('sbPts', 0);
+    doJump(r.j, () => {
+      sb('sb1', r.j); sb('sbPts', r.j ? 2 : 0);
+      if (!r.j) { $('sb2').textContent = '—'; return finish(); }
+      doFlip(r.f, () => { sb('sb2', r.f); sb('sbPts', r.pts); finish(); });
+    });
+    function finish() {
+      record(r); updateStats();
+      const c = document.createElement('div');
+      c.className = 'chip p' + r.pts; c.textContent = r.pts;
+      strip.appendChild(c);
+      while (strip.querySelectorAll('.chip').length > 14) strip.querySelector('.chip').remove();
+      if (strip.querySelectorAll('.chip').length >= 3) $('oneNote').classList.remove('hidden');
+      busy = false; setControls();
+    }
+  };
+
+  // ---------- bursts ----------
+  let afterBurst = null;
+  function burst(n, dur, done) {
+    if (busy) return;
+    busy = true; setControls();
+    const t0 = performance.now();
+    let made = 0, last = null, lastFlick = 0;
+    function frame(now) {
+      const k = Math.max(0, Math.min(1, (now - t0) / dur));
+      const want = Math.floor(n * (k < 1 ? Math.pow(k, 1.3) : 1));
+      while (made < want) { last = run(); record(last); made++; }
+      if (last && now - lastFlick > 90) {        // fast-forward flicker
+        lastFlick = now;
+        sb('sb1', last.j); last.j ? sb('sb2', last.f) : sb('sb2', null); sb('sbPts', last.pts);
+        place(60 + Math.random() * 500, 80 + Math.random() * 180, Math.random() * 360);
+      }
+      updateStats();
+      if (k < 1) { requestAnimationFrame(frame); return; }
+      START();
+      busy = false; setControls();
+      const cb = done || afterBurst; afterBurst = null;
+      if (cb) cb();
+    }
+    requestAnimationFrame(frame);
+  }
+  const durFor = n => (n <= 100 ? 2000 : n <= 1000 ? 3000 : 4200);
+  document.querySelectorAll('.btns button[data-n]').forEach(b => {
+    b.onclick = () => { const n = +b.dataset.n; burst(n, durFor(n)); };
+  });
+  $('reset').onclick = () => {
+    if (busy) return;
+    st.n = 0; st.pts = 0; st.hist = []; st.ends = { 0: 0, 2: 0, 5: 0 };
+    strip.querySelectorAll('.chip').forEach(c => c.remove()); $('oneNote').classList.add('hidden');
+    sb('sb1', null); sb('sb2', null); sb('sbPts', 0);
+    updateStats();
+  };
+  function setControls() {
+    $('runOne').disabled = busy;
+    document.querySelectorAll('.btns button').forEach(b => b.disabled = busy);
+  }
+
+  // ---------- chart ----------
+  let targetProg = 0;
+  const YMAX = 5;
+  function drawChart(cv, payoff) {
+    const w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return;
+    const dpr = window.devicePixelRatio || 1;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    }
+    const c = cv.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, w, h);
+    const L = 36, Rr = 14, T = 12, B = 24, pw = w - L - Rr, ph = h - T - B;
+    const y = v => T + ph * (1 - v / YMAX);
+    c.font = '800 12px Nunito, sans-serif'; c.textBaseline = 'middle';
+    for (let v = 0; v <= YMAX; v++) {
+      c.strokeStyle = 'rgba(19,41,75,.10)'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(L, y(v)); c.lineTo(L + pw, y(v)); c.stroke();
+      c.fillStyle = '#4d6283'; c.textAlign = 'right'; c.fillText(v, L - 8, y(v));
+    }
+    const n = st.hist.length, xmax = Math.max(10, n);
+    c.fillStyle = '#4d6283';
+    c.textAlign = 'right'; c.fillText(xmax.toLocaleString() + ' runs', L + pw, h - 9);
+    c.textAlign = 'left'; c.fillText('0', L, h - 9);
+    if (payoff && targetProg > 0) {
+      c.save(); c.strokeStyle = '#f4a300'; c.lineWidth = 3; c.setLineDash([9, 7]);
+      c.beginPath(); c.moveTo(L, y(EV)); c.lineTo(L + pw * targetProg, y(EV)); c.stroke();
+      c.restore();
+    }
+    if (n) {
+      c.save(); c.beginPath(); c.rect(L, T, pw + Rr, ph); c.clip();
+      const step = Math.max(1, Math.floor(n / (pw * 1.5)));
+      c.strokeStyle = '#e63946'; c.lineWidth = 2.5; c.lineJoin = 'round';
+      c.beginPath();
+      for (let i = 0; i < n; i += step) {
+        const x = L + pw * (i + 1) / xmax;
+        i === 0 ? c.moveTo(x, y(st.hist[i])) : c.lineTo(x, y(st.hist[i]));
+      }
+      const xl = L + pw * n / xmax, yl = y(st.hist[n - 1]);
+      c.lineTo(xl, yl); c.stroke();
+      c.fillStyle = '#e63946'; c.beginPath(); c.arc(xl, yl, 5, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+    if (payoff && targetProg >= 1) {
+      c.fillStyle = '#b37700'; c.font = '900 15px Nunito, sans-serif'; c.textAlign = 'right';
+      c.fillText('E(X) = 2.8', L + pw - 6, y(EV) - 15);
+    }
+  }
+  function drawAll() { drawChart($('chart1'), false); drawChart($('chart2'), true); }
+  window.addEventListener('resize', drawAll);
+
+  // ---------- chalkboard steps ----------
+  const MAXSTEP = 5;
+  const CAPS = [
+    "Same question, now on paper. Start with a tree, then the usual table. Click <b>Next</b> for each step.",
+    "<b>Step 1 · Draw the tree.</b> The jump: land (0.8) or fall (0.2). A fall ends the run. A landing earns the flip: land (0.5) or fall (0.5).",
+    "<b>Step 2 · Outcomes, X.</b> Three ways a run can end: 0, 2, or 5 points. The 5 is the jump plus the flip: 2 + 3.",
+    "<b>Step 3 · Probabilities, p(X).</b> Follow each path and multiply along it. Both flip paths start with 0.8, so each is 0.8 · 0.5 = 0.4. Check: 0.2 + 0.4 + 0.4 = 1.",
+    "<b>Step 4 · Multiply across.</b> Points times probability: 2 · 0.4 = 0.8 and 5 · 0.4 = 2.0.",
+    "<b>Step 5 · Add the last column.</b> 0 + 0.8 + 2.0 = <b>2.8 points</b> per run. These aren't the basketball numbers: different chances, different points, same method."
+  ];
+  const PATHS = { 0: ['bFall1', 'e0'], 1: ['bLand1', 'bFall2', 'e1'], 2: ['bLand1', 'bLand2', 'e2'] };
+  let bStep = 0;
+  const rvs = [...document.querySelectorAll('.board .rv')];
+  function setBoard(s) {
+    bStep = s;
+    rvs.forEach(el => el.classList.toggle('on', +el.dataset.s <= s));
+    $('cap').innerHTML = CAPS[s];
+    if (s === 3) flashRows(); else { clearTimeout(flashTimer); highlight(null); }
+    updateNav();
+  }
+  function highlight(row) {
+    document.querySelectorAll('#tree .lit').forEach(e => e.classList.remove('lit'));
+    document.querySelectorAll('.td').forEach(td => td.classList.toggle('rowhl', row !== null && +td.dataset.row === row));
+    if (row !== null) PATHS[row].forEach(id => $(id).classList.add('lit'));
+  }
+  let flashTimer = null;
+  function flashRows() {
+    clearTimeout(flashTimer);
+    let r = 0;
+    (function nextRow() {
+      highlight(r < 3 ? r : null);
+      if (r < 3) flashTimer = setTimeout(nextRow, 1300);
+      r++;
+    })();
+  }
+  document.querySelectorAll('.td').forEach(td => {
+    td.addEventListener('mouseenter', () => { if (td.classList.contains('on')) { clearTimeout(flashTimer); highlight(+td.dataset.row); } });
+    td.addEventListener('mouseleave', () => highlight(null));
+  });
+
+  // ---------- gut check ----------
+  let guess = null;
+  document.querySelectorAll('.choice').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('.choice').forEach(x => x.classList.toggle('on', x === b));
+      guess = b.textContent;
+    };
+  });
+
+  // ---------- payoff ----------
+  function animateTarget() {
+    const t0 = performance.now();
+    (function f(now) {
+      targetProg = Math.max(0, Math.min(1, (now - t0) / 1100));
+      drawAll();
+      if (targetProg < 1) requestAnimationFrame(f);
+    })(t0);
+  }
+  function enterPayoff() {
+    targetProg = 0;
+    $('pGuess').textContent = guess ? `Your gut said ${guess}.` : '';
+    if (busy) afterBurst = animateTarget;
+    else if (st.n < 3000) burst(10000, 4200, animateTarget);
+    else animateTarget();
+  }
+
+  // ---------- navigation ----------
+  const scenes = [...document.querySelectorAll('.scene')];
+  const BOARD = 4, PAYOFF = 5;
+  let cur = 0;
+  scenes.forEach((_, i) => {
+    const d = document.createElement('button');
+    d.className = 'dot'; d.setAttribute('aria-label', 'Scene ' + (i + 1));
+    d.onclick = () => show(i, false);
+    $('dots').appendChild(d);
+  });
+  function show(i, fromBack) {
+    cur = i;
+    scenes.forEach((s, j) => s.classList.toggle('active', j === i));
+    [...$('dots').children].forEach((d, j) => d.classList.toggle('on', j === i));
+    if (i !== BOARD) { clearTimeout(flashTimer); highlight(null); }
+    if (i === BOARD) setBoard(fromBack ? MAXSTEP : 0);
+    if (i === PAYOFF) enterPayoff();
+    updateNav();
+    requestAnimationFrame(drawAll);
+  }
+  function updateNav() {
+    $('backBtn').disabled = cur === 0;
+    $('nextBtn').disabled = cur === scenes.length - 1;
+    $('nextBtn').textContent = (cur === BOARD && bStep < MAXSTEP) ? 'Next step →' : 'Next →';
+  }
+  function next() {
+    if (cur === BOARD && bStep < MAXSTEP) { setBoard(bStep + 1); return; }
+    if (cur < scenes.length - 1) show(cur + 1, false);
+  }
+  function back() {
+    if (cur === BOARD && bStep > 0) { setBoard(bStep - 1); return; }
+    if (cur > 0) show(cur - 1, true);
+  }
+  $('nextBtn').onclick = next;
+  $('backBtn').onclick = back;
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); next(); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); back(); }
+  });
+
+  START();
+  show(0, false);
+  updateStats();
+})();
+</script>
+</body>
+</html>

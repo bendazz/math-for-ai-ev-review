@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Long Run · Expected Value Review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=DM+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f4efe4;color:#1d1a16;font-family:'DM Sans',system-ui,sans-serif;min-height:100vh}
+  .wrap{max-width:980px;margin:0 auto;padding:64px 28px 80px}
+  .eyebrow{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#8a5a2b;font-weight:600}
+  h1{font-family:'Fraunces',serif;font-weight:800;font-size:clamp(40px,6vw,72px);line-height:1;margin:12px 0 16px}
+  .sub{font-size:19px;line-height:1.55;color:#5a5247;max-width:640px;margin:0 0 48px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:22px}
+  .card{display:block;text-decoration:none;color:inherit;background:#fffdf8;border:1px solid #e4dccb;border-radius:18px;
+    overflow:hidden;transition:transform .15s, box-shadow .15s}
+  .card:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(60,40,10,.12)}
+  .thumb{height:170px;display:grid;place-items:center}
+  .meta{padding:18px 20px 22px}
+  .num{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#8a5a2b;font-weight:600}
+  .meta h2{font-family:'Fraunces',serif;font-size:26px;margin:4px 0 8px}
+  .meta p{margin:0;color:#5a5247;line-height:1.45;font-size:15px}
+  .section{display:flex;align-items:baseline;gap:16px;margin:64px 0 8px;flex-wrap:wrap}
+  .section h3{font-family:'Fraunces',serif;font-size:clamp(28px,3.4vw,40px);margin:0}
+  .section .tag{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#2f6f8f;font-weight:600}
+  .section-sub{font-size:17px;line-height:1.55;color:#5a5247;max-width:640px;margin:0 0 28px}
+  .winter-head{color:#1f4e6b}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">CIS-170 · Final exam review</div>
+  <h1>The Long Run</h1>
+  <p class="sub">Each episode takes one expected-value question. Play it out once, then thousands of times, then work it on paper step by step, and watch both answers land on the same number.</p>
+
+  <div class="grid">
+    <a class="card" href="episodes/spinner.html">
+      <div class="thumb" style="background:radial-gradient(circle at 50% 50%,#2c2060,#140f2e)">
+        <svg width="120" height="120" viewBox="-60 -64 120 124" aria-hidden="true">
+          <path d="M0,0 L0,-50 A50,50 0 0 1 43.3,25 Z" fill="#ffc23d" stroke="#f6f1e7" stroke-width="2"/>
+          <path d="M0,0 L43.3,25 A50,50 0 0 1 -43.3,25 Z" fill="#3b4b93" stroke="#f6f1e7" stroke-width="2"/>
+          <path d="M0,0 L-43.3,25 A50,50 0 0 1 0,-50 Z" fill="#2d3a78" stroke="#f6f1e7" stroke-width="2"/>
+          <circle r="7" fill="#f6f1e7"/>
+          <polygon points="-6,-62 6,-62 0,-45" fill="#ff5d8f"/>
+        </svg>
+      </div>
+      <div class="meta">
+        <div class="num">Episode 1</div>
+        <h2>The Spinner</h2>
+        <p>Three equal slices: $9, $0, $0. What's one spin worth?</p>
+      </div>
+    </a>
+
+    <a class="card" href="episodes/two-coins.html">
+      <div class="thumb" style="background:radial-gradient(circle at 50% 45%,#fffaf0,#efe6d2)">
+        <svg width="150" height="100" viewBox="0 0 150 100" aria-hidden="true">
+          <defs>
+            <radialGradient id="cg1" cx=".34" cy=".28" r=".8"><stop offset="0" stop-color="#fff4c9"/><stop offset=".45" stop-color="#efc257"/><stop offset="1" stop-color="#a86d12"/></radialGradient>
+            <radialGradient id="cg2" cx=".34" cy=".28" r=".8"><stop offset="0" stop-color="#ffe2c9"/><stop offset=".45" stop-color="#e09862"/><stop offset="1" stop-color="#8c4512"/></radialGradient>
+          </defs>
+          <circle cx="45" cy="50" r="32" fill="url(#cg1)"/>
+          <text x="45" y="62" text-anchor="middle" font-family="Georgia,serif" font-size="32" fill="#7a4c0a">H</text>
+          <circle cx="105" cy="50" r="32" fill="url(#cg2)"/>
+          <text x="105" y="62" text-anchor="middle" font-family="Georgia,serif" font-size="32" fill="#5e2a06">T</text>
+        </svg>
+      </div>
+      <div class="meta">
+        <div class="num">Episode 2</div>
+        <h2>Two Coins</h2>
+        <p>Flip twice, win $2 for every head. What's a round worth?</p>
+      </div>
+    </a>
+    <a class="card" href="episodes/odd-die.html">
+      <div class="thumb" style="background:radial-gradient(circle at 50% 45%,#136470,#0a3a41)">
+        <svg width="110" height="110" viewBox="0 0 110 110" aria-hidden="true">
+          <rect x="15" y="15" width="80" height="80" rx="16" fill="#fbf3e2"/>
+          <circle cx="35" cy="35" r="8" fill="#1a1a1a"/><circle cx="75" cy="35" r="8" fill="#1a1a1a"/>
+          <circle cx="55" cy="55" r="8" fill="#1a1a1a"/>
+          <circle cx="35" cy="75" r="8" fill="#1a1a1a"/><circle cx="75" cy="75" r="8" fill="#1a1a1a"/>
+        </svg>
+      </div>
+      <div class="meta">
+        <div class="num">Episode 3</div>
+        <h2>The Odd Die</h2>
+        <p>Odd rolls pay that many dollars, even rolls pay nothing. What's a roll worth?</p>
+      </div>
+    </a>
+    <a class="card" href="episodes/raffle.html">
+      <div class="thumb" style="background:#f2c94c">
+        <svg width="170" height="90" viewBox="0 0 170 90" aria-hidden="true">
+          <rect x="10" y="15" width="150" height="60" rx="8" fill="#c8102e"/>
+          <circle cx="10" cy="45" r="10" fill="#f2c94c"/><circle cx="160" cy="45" r="10" fill="#f2c94c"/>
+          <line x1="112" y1="20" x2="112" y2="70" stroke="#fff6e0" stroke-width="3" stroke-dasharray="5 4"/>
+          <text x="62" y="55" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" font-size="28" fill="#fff6e0">$2</text>
+          <text x="136" y="51" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="13" fill="#fff6e0">#137</text>
+        </svg>
+      </div>
+      <div class="meta">
+        <div class="num">Episode 4</div>
+        <h2>The Raffle</h2>
+        <p>200 tickets at $2. One $100 prize, three $20 prizes. Expected value, then expected net.</p>
+      </div>
+    </a>
+    <a class="card" href="episodes/find-the-ace.html">
+      <div class="thumb" style="background:radial-gradient(circle at 50% 50%,#2c2c35,#18181c)">
+        <svg width="170" height="100" viewBox="0 0 170 100" aria-hidden="true">
+          <g transform="rotate(-10 55 55)"><rect x="30" y="18" width="50" height="70" rx="6" fill="#d7263d" stroke="#f5efe1" stroke-width="4"/></g>
+          <g transform="rotate(10 115 55)"><rect x="90" y="18" width="50" height="70" rx="6" fill="#d7263d" stroke="#f5efe1" stroke-width="4"/></g>
+          <rect x="60" y="12" width="50" height="70" rx="6" fill="#f5efe1"/>
+          <text x="85" y="58" text-anchor="middle" font-family="Georgia,serif" font-weight="bold" font-size="34" fill="#18181c">A</text>
+        </svg>
+      </div>
+      <div class="meta">
+        <div class="num">Episode 5</div>
+        <h2>Find the Ace</h2>
+        <p>Win $w with the ace, lose $3 otherwise. What prize makes the game fair?</p>
+      </div>
+    </a>
+    <a class="card" href="episodes/roll-until.html">
+      <div class="thumb" style="background:linear-gradient(#d6e2f0 1px,transparent 1px) 0 0/16px 16px,linear-gradient(90deg,#d6e2f0 1px,transparent 1px) 0 0/16px 16px,#f7f9fc">
+        <svg width="190" height="60" viewBox="0 0 190 60" aria-hidden="true">
+          <g fill="#fff" stroke="#1b2d4f" stroke-width="2.5">
+            <rect x="8" y="12" width="36" height="36" rx="7"/><rect x="52" y="12" width="36" height="36" rx="7"/><rect x="96" y="12" width="36" height="36" rx="7"/>
+          </g>
+          <rect x="140" y="12" width="36" height="36" rx="7" fill="#ffd1e1" stroke="#ff4f8b" stroke-width="2.5"/>
+          <g fill="#1b2d4f"><circle cx="26" cy="30" r="4"/><circle cx="62" cy="22" r="4"/><circle cx="78" cy="38" r="4"/><circle cx="106" cy="22" r="4"/><circle cx="114" cy="30" r="4"/><circle cx="122" cy="38" r="4"/></g>
+          <g fill="#ff4f8b"><circle cx="149" cy="21" r="3.6"/><circle cx="167" cy="21" r="3.6"/><circle cx="149" cy="39" r="3.6"/><circle cx="167" cy="39" r="3.6"/><circle cx="149" cy="30" r="3.6"/><circle cx="167" cy="30" r="3.6"/></g>
+        </svg>
+      </div>
+      <div class="meta">
+        <div class="num">Episode 6</div>
+        <h2>Roll Until</h2>
+        <p>Roll until you get a 5 or a 6. How many rolls, on average? The 1/p rule.</p>
+      </div>
+    </a>
+    <a class="card" href="episodes/one-and-one.html">
+      <div class="thumb" style="background:radial-gradient(circle at 40% 30%,#26324d,#121826)">
+        <svg width="170" height="110" viewBox="0 0 170 110" aria-hidden="true">
+          <path d="M20 90 Q70 -10 118 40" fill="none" stroke="#ff7a1a" stroke-width="2" stroke-dasharray="4 5" opacity=".7"/>
+          <rect x="150" y="10" width="5" height="50" fill="#e9edf5"/>
+          <line x1="112" y1="40" x2="150" y2="40" stroke="#ff5a1f" stroke-width="4" stroke-linecap="round"/>
+          <path d="M115 40 L120 62 L142 62 L147 40" fill="none" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="40" cy="50" r="13" fill="#f07418" stroke="#6b2d00" stroke-width="1"/>
+          <path d="M27 50 H53 M40 37 V63" stroke="#6b2d00" stroke-width="1.2"/>
+        </svg>
+      </div>
+      <div class="meta">
+        <div class="num">Episode 7</div>
+        <h2>The One-and-One</h2>
+        <p>A 70% shooter in a one-and-one. Tree, table, and the comparison with two free throws.</p>
+      </div>
+    </a>
+  </div>
+
+  <div class="section"><h3 class="winter-head">❄ Winter Edition</h3><span class="tag">Same ideas, new settings</span></div>
+  <p class="section-sub">Every concept above, one more time, in snow and tinsel. If you can solve these, you understand the idea and not just the example.</p>
+  <div class="grid" id="winter">
+    <a class="card" href="episodes/snow-forecast.html">
+      <div class="thumb" style="background:linear-gradient(160deg,#dfeaf7,#f3e6ef)">
+        <svg width="170" height="110" viewBox="0 0 170 110" aria-hidden="true">
+          <rect x="0" y="80" width="170" height="30" fill="#fff"/>
+          <rect x="30" y="56" width="34" height="26" fill="#c0504d"/>
+          <path d="M25 58 L47 38 L69 58 Z" fill="#6b3b3a"/><path d="M25 58 L47 38 L69 58 L69 54 L47 34 L25 54 Z" fill="#fff"/>
+          <rect x="74" y="50" width="40" height="32" fill="#3d6aa8"/>
+          <path d="M68 53 L94 30 L120 53 Z" fill="#26406a"/><path d="M68 53 L94 30 L120 53 L120 49 L94 26 L68 49 Z" fill="#fff"/>
+          <rect x="132" y="14" width="26" height="70" rx="4" fill="#fff" stroke="#1d2a52" stroke-width="2.5"/>
+          <rect x="136" y="56" width="10" height="26" fill="#8fd0ec"/>
+          <g fill="#fff"><circle cx="20" cy="20" r="2.5"/><circle cx="60" cy="12" r="2"/><circle cx="100" cy="18" r="2.5"/><circle cx="40" cy="32" r="2"/><circle cx="118" cy="8" r="2"/></g>
+        </svg>
+      </div>
+      <div class="meta">
+        <div class="num">Winter 1</div>
+        <h2>Snow Forecast</h2>
+        <p>50% none, 30% four inches, 20% ten inches. Expected value doesn't have to be money.</p>
+      </div>
+    </a>
+    <a class="card" href="episodes/christmas-crackers.html">
+      <div class="thumb" style="background:radial-gradient(circle at 50% 45%,#6e1529,#2a0610)">
+        <svg width="190" height="90" viewBox="0 0 190 90" aria-hidden="true">
+          <g transform="rotate(-8 60 45)">
+            <path d="M8 25 L36 40 L36 52 L8 67 Q4 46 8 25 Z" fill="#e0314b"/>
+            <rect x="34" y="39" width="12" height="14" fill="#e7b94c"/>
+            <path d="M46 32 H86 L81 39 L86 46 L81 53 L86 60 H46 Z" fill="#e0314b"/>
+          </g>
+          <g transform="rotate(8 130 45)">
+            <path d="M104 32 H144 V60 H104 L109 53 L104 46 L109 39 Z" fill="#e0314b"/>
+            <rect x="144" y="39" width="12" height="14" fill="#e7b94c"/>
+            <path d="M154 40 L182 25 Q186 46 182 67 L154 52 Z" fill="#e0314b"/>
+          </g>
+          <path d="M95 26 L104 44 L95 62 L86 44 Z" fill="#e7b94c" stroke="#a97d1c" stroke-width="1.5"/>
+          <path d="M86 44 H104" stroke="#c8243c" stroke-width="3"/>
+          <g fill="#fbf1dc"><circle cx="78" cy="22" r="2"/><circle cx="114" cy="20" r="1.6"/><circle cx="116" cy="68" r="2"/></g>
+        </svg>
+      </div>
+      <div class="meta">
+        <div class="num">Winter 2</div>
+        <h2>Christmas Crackers</h2>
+        <p>Pull two crackers, each 50–50 to hold a toy, $3 per toy. What's a night worth?</p>
+      </div>
+    </a>
+    <a class="card" href="episodes/stocking-grab.html">
+      <div class="thumb" style="background:radial-gradient(circle at 45% 40%,#7d2130,#3e0d16)">
+        <svg width="150" height="120" viewBox="0 0 150 120" aria-hidden="true">
+          <rect x="0" y="8" width="150" height="10" rx="3" fill="#4a2a18"/>
+          <path d="M0 18 Q19 30 37 18 Q56 30 75 18 Q94 30 112 18 Q131 30 150 18" fill="none" stroke="#2f6b4f" stroke-width="6" stroke-linecap="round"/>
+          <path d="M52 40 H88 V82 Q88 92 98 96 L112 101 Q124 106 120 114 Q116 120 104 117 L66 106 Q52 102 52 88 Z" fill="#c8202f" stroke="#7d0f18" stroke-width="2"/>
+          <rect x="47" y="30" width="46" height="16" rx="7" fill="#fbf1e3"/>
+          <circle cx="98" cy="30" r="11" fill="#f2b632" stroke="#8a5a06" stroke-width="1.5"/>
+          <text x="98" y="34" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="10" fill="#7a4c05">$5</text>
+          <path d="M40 46 V28 A6 6 0 0 1 52 28" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+          <path d="M40 46 V28 A6 6 0 0 1 52 28" fill="none" stroke="#e23b3b" stroke-width="5" stroke-linecap="round" stroke-dasharray="3 3"/>
+        </svg>
+      </div>
+      <div class="meta">
+        <div class="num">Winter 3</div>
+        <h2>Stocking Grab</h2>
+        <p>10 treats: a $5 gold coin, three $1 chocolate coins, six candy canes. What's one grab worth?</p>
+      </div>
+    </a>
+    <a class="card" href="episodes/tree-raffle.html">
+      <div class="thumb" style="background:radial-gradient(circle at 50% 40%,#1d3366,#0b1630)">
+        <svg width="110" height="130" viewBox="0 0 110 130" aria-hidden="true">
+          <polygon points="55,8 61,22 76,22 64,31 68,45 55,37 42,45 46,31 34,22 49,22" fill="#ffc857"/>
+          <polygon points="55,30 85,72 25,72" fill="#2f8a5a"/>
+          <polygon points="55,52 100,112 10,112" fill="#1f6b45"/>
+          <rect x="48" y="112" width="14" height="14" fill="#6b4226"/>
+          <g><circle cx="48" cy="60" r="4" fill="#e0414f"/><circle cx="62" cy="66" r="4" fill="#f3f6ff"/><circle cx="40" cy="88" r="4" fill="#8f5bd6"/>
+          <circle cx="58" cy="84" r="5" fill="#2b6fd6" stroke="#fff" stroke-width="1.5"/><circle cx="74" cy="96" r="4" fill="#e88b3a"/><circle cx="30" cy="104" r="4" fill="#4fb3a9"/>
+          <circle cx="52" cy="102" r="6" fill="#ffc857" stroke="#fff" stroke-width="1.5"/><circle cx="84" cy="106" r="4" fill="#e0414f"/></g>
+        </svg>
+      </div>
+      <div class="meta">
+        <div class="num">Winter 4</div>
+        <h2>Christmas Tree Raffle</h2>
+        <p>250 ornament tickets at $4. A $300 basket and two $100 gift cards. Expected value, then expected net.</p>
+      </div>
+    </a>
+    <a class="card" href="episodes/golden-bell.html">
+      <div class="thumb" style="background:radial-gradient(circle at 50% 40%,#6a1a2e,#24070e)">
+        <svg width="170" height="100" viewBox="0 0 170 100" aria-hidden="true">
+          <rect x="18" y="52" width="38" height="34" rx="3" fill="#d23a4f"/><rect x="34" y="52" width="6" height="34" fill="#f2c14e"/>
+          <rect x="66" y="52" width="38" height="34" rx="3" fill="#2f7a55"/><rect x="82" y="52" width="6" height="34" fill="#fbf1e3"/>
+          <rect x="114" y="52" width="38" height="34" rx="3" fill="#3a5aa8"/><rect x="130" y="52" width="6" height="34" fill="#f2c14e"/>
+          <path d="M85 10c-1.5 0-2.3 1-2.3 2.2v1.2C76 15 73 20.5 73 27v7l-4 4.5h32L97 34v-7c0-6.5-3-12-9.7-13.6v-1.2C87.3 11 86.5 10 85 10z" fill="#f2c14e" stroke="#9c6a08" stroke-width="1.5"/>
+          <circle cx="85" cy="42" r="3.5" fill="#d9a220" stroke="#9c6a08" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div class="meta">
+        <div class="num">Winter 5</div>
+        <h2>The Golden Bell</h2>
+        <p>Find the bell under the tree to win $w, otherwise pay $2. What prize makes it fair?</p>
+      </div>
+    </a>
+    <a class="card" href="episodes/snowball-fight.html">
+      <div class="thumb" style="background:linear-gradient(180deg,#8fc3e8,#eef8ff)">
+        <svg width="170" height="110" viewBox="0 0 170 110" aria-hidden="true">
+          <path d="M0 88 Q85 78 170 86 V110 H0 Z" fill="#fbfdff"/>
+          <path d="M22 70 Q70 0 118 40" fill="none" stroke="#7fb8e0" stroke-width="2" stroke-dasharray="4 5"/>
+          <circle cx="22" cy="70" r="6" fill="#fff" stroke="#a9c8df" stroke-width="1.5"/>
+          <circle cx="130" cy="78" r="17" fill="#fff" stroke="#b8d2e6" stroke-width="1.5"/>
+          <circle cx="130" cy="54" r="12" fill="#fff" stroke="#b8d2e6" stroke-width="1.5"/>
+          <circle cx="130" cy="36" r="9" fill="#fff" stroke="#b8d2e6" stroke-width="1.5"/>
+          <rect x="119" y="25" width="22" height="3" fill="#17324d"/>
+          <rect x="123" y="11" width="14" height="15" fill="#17324d"/>
+          <rect x="123" y="21" width="14" height="3" fill="#e63946"/>
+          <path d="M122 46 Q130 51 138 46" stroke="#e63946" stroke-width="3" fill="none"/>
+        </svg>
+      </div>
+      <div class="meta">
+        <div class="num">Winter 6</div>
+        <h2>Snowball Fight</h2>
+        <p>You hit 1 throw in 4. Throw until you hit. How many throws, on average? The 1/p rule.</p>
+      </div>
+    </a>
+    <a class="card" href="episodes/snowboard-trick.html">
+      <div class="thumb" style="background:linear-gradient(180deg,#8cc8f5,#eef7ff)">
+        <svg width="180" height="110" viewBox="0 0 180 110" aria-hidden="true">
+          <path d="M0 40 L60 70 Q72 76 80 66 L84 76 L180 104 V110 H0 Z" fill="#fff" stroke="#a9c3de" stroke-width="2"/>
+          <path d="M84 62 Q110 10 140 70" fill="none" stroke="#e63946" stroke-width="2" stroke-dasharray="4 5" opacity=".7"/>
+          <g transform="translate(112,34) rotate(-30)">
+            <rect x="-16" y="-3" width="32" height="6" rx="3" fill="#e63946" stroke="#13294b" stroke-width="1.2"/>
+            <path d="M-5 -3 L-2 -16 L4 -16 L6 -3" fill="#1d8fe1" stroke="#13294b" stroke-width="1.2"/>
+            <path d="M-4 -15 L-3 -27 L5 -27 L6 -15 Z" fill="#f4a300" stroke="#13294b" stroke-width="1.2"/>
+            <circle cx="1" cy="-32" r="5" fill="#ffd9b8" stroke="#13294b" stroke-width="1.2"/>
+          </g>
+        </svg>
+      </div>
+      <div class="meta">
+        <div class="num">Winter 7</div>
+        <h2>Snowboard Trick</h2>
+        <p>Land the jump (80%) for 2, then a flip (50%) for 3 more. A tree with unequal branches.</p>
+      </div>
+    </a>
+  </div>
+</div>
+</body>
+</html>

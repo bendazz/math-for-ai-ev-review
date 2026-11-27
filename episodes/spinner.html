@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Spinner · Expected Value</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=DM+Sans:wght@400;600;800&family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#140f2e; --gold:#ffc23d; --gold-deep:#d99400;
+  --blue1:#3b4b93; --blue2:#2d3a78; --ink:#f6f1e7; --muted:#aaa4cc;
+  --pink:#ff5d8f; --board:#233a2f; --chalk:#f3f1e6;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:radial-gradient(ellipse at 28% 45%, #2c2060 0%, var(--night) 62%);
+  color:var(--ink); font-family:'DM Sans',system-ui,sans-serif; overflow:hidden;
+}
+button{font:inherit;cursor:pointer}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-rows:auto 1fr auto;height:100vh}
+header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:14px 28px}
+header a{color:var(--muted);text-decoration:none;font-weight:600}
+header a:hover{color:var(--ink)}
+.ep{font-family:'Bungee',sans-serif;letter-spacing:.04em;color:var(--muted);font-size:15px}
+.ep b{color:var(--gold);font-weight:400}
+.ghost{background:transparent;border:1px solid rgba(255,255,255,.22);color:var(--muted);border-radius:999px;padding:6px 14px;font-size:14px}
+.ghost:hover{color:var(--ink);border-color:rgba(255,255,255,.5)}
+
+/* ---------- wheel ---------- */
+.stage{display:flex;align-items:center;justify-content:center;position:relative;min-height:0}
+.wheelWrap{position:relative;width:min(40vw,72vh);aspect-ratio:256/262}
+#wheel{width:100%;height:100%;overflow:visible}
+#wheelRot.blur{filter:blur(2.2px)}
+.slice{transition:opacity .25s, filter .25s}
+#wheel.hl .slice{opacity:.25}
+#wheel.hl .slice.lit{opacity:1;filter:drop-shadow(0 0 6px rgba(255,255,255,.7))}
+.bulb{fill:#ffe9a8;animation:twinkle 1.6s infinite}
+.bulb.odd{animation-delay:.8s}
+#wheel.win .bulb{animation:twinkle .18s infinite}
+@keyframes twinkle{0%,100%{opacity:1}50%{opacity:.2}}
+#pointer{transform-box:fill-box;transform-origin:50% 0}
+.pop{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.3);opacity:0;
+  font-family:'Bungee',sans-serif;font-size:clamp(40px,7vw,96px);pointer-events:none;
+  text-shadow:0 6px 0 rgba(0,0,0,.35);transition:none}
+.pop.show{animation:pop 1.3s ease-out forwards}
+.pop.nine{color:var(--gold)} .pop.zero{color:#c9cff5}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}
+  18%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}
+  30%{transform:translate(-50%,-50%) scale(1)}
+  80%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(1)}}
+
+/* ---------- panel / scenes ---------- */
+.panel{position:relative;padding:10px 44px 10px 12px;min-height:0;display:flex;align-items:center}
+.scene{display:none;width:100%}
+.scene.active{display:block;animation:fadeIn .45s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.kicker{font-family:'Bungee',sans-serif;color:var(--pink);font-size:15px;letter-spacing:.08em;margin-bottom:14px}
+h1.q{font-size:clamp(28px,3.4vw,52px);line-height:1.15;margin:0 0 22px;font-weight:800}
+h1.q2{font-size:clamp(24px,2.8vw,42px);line-height:1.2;margin:0;font-weight:600;color:var(--muted)}
+h1.q2 em{font-style:normal;color:var(--ink);border-bottom:4px solid var(--gold)}
+h2{font-size:clamp(22px,2.4vw,36px);line-height:1.2;margin:0 0 22px;font-weight:800}
+.g{color:var(--gold)} .b{color:#aeb8f2}
+.lead{font-size:clamp(17px,1.5vw,22px);line-height:1.5;color:var(--muted);margin:0 0 18px}
+.lead b{color:var(--ink)}
+
+.choices{display:flex;flex-wrap:wrap;gap:14px;margin:8px 0 22px}
+.choice{background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.18);color:var(--ink);
+  border-radius:16px;padding:16px 26px;font-size:clamp(22px,2.2vw,32px);font-weight:800;transition:.15s}
+.choice:hover{border-color:var(--gold)}
+.choice.on{background:var(--gold);color:#2a1a00;border-color:var(--gold);transform:translateY(-3px)}
+
+.big{background:var(--gold);color:#2a1a00;border:none;border-radius:18px;padding:18px 48px;
+  font-family:'Bungee',sans-serif;font-size:clamp(22px,2.4vw,34px);box-shadow:0 6px 0 var(--gold-deep);transition:.1s}
+.big:active{transform:translateY(4px);box-shadow:0 2px 0 var(--gold-deep)}
+.big:disabled,.btns button:disabled{opacity:.45;cursor:default}
+.strip{display:flex;flex-wrap:wrap;gap:8px;margin:26px 0 18px;min-height:46px}
+.chip{font-weight:800;font-size:20px;padding:8px 14px;border-radius:10px;animation:fadeIn .3s}
+.chip.nine{background:var(--gold);color:#2a1a00}
+.chip.zero{background:var(--blue1);color:#dfe3ff}
+.note{font-size:clamp(16px,1.4vw,20px);color:var(--muted);line-height:1.5;margin:0;transition:opacity .4s}
+.note b{color:var(--ink)}
+.hidden{opacity:0}
+
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+.btns button{background:rgba(255,255,255,.08);color:var(--ink);border:2px solid rgba(255,255,255,.2);
+  border-radius:12px;padding:10px 20px;font-weight:800;font-size:20px}
+.btns button:not(.ghost):hover:not(:disabled){border-color:var(--gold);color:var(--gold)}
+.btns .ghost{font-size:15px;border-width:1px;padding:8px 16px;margin-left:auto;border-radius:999px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:12px;margin-bottom:14px}
+.stats>div{background:rgba(255,255,255,.05);border-radius:14px;padding:12px 16px}
+.lab{display:block;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.val{font-size:clamp(22px,2.2vw,32px);font-weight:800;font-variant-numeric:tabular-nums}
+.stats .avg{background:rgba(255,93,143,.13);border:1px solid rgba(255,93,143,.4)}
+.stats .avg .val{color:var(--pink)}
+canvas{width:100%;height:min(30vh,280px);display:block;margin-bottom:12px}
+
+/* ---------- chalkboard ---------- */
+.board{background:var(--board);border:10px solid #6b4a2b;border-radius:8px;padding:26px 30px 22px;
+  box-shadow:inset 0 0 60px rgba(0,0,0,.45),0 10px 30px rgba(0,0,0,.4);
+  font-family:'Kalam',cursive;color:var(--chalk);min-height:300px}
+.tbl{display:grid;grid-template-columns:.8fr 1fr 1.7fr;row-gap:8px;align-items:center}
+.th{font-size:clamp(24px,2.4vw,36px);font-weight:700;border-bottom:3px solid rgba(243,241,230,.7);padding-bottom:4px;text-align:center}
+.td{font-size:clamp(24px,2.3vw,36px);text-align:center;padding:4px 0;border-radius:8px;transition:background .2s}
+.td.rowhl{background:rgba(255,255,255,.08)}
+.rv{opacity:0;transform:translateY(6px);transition:opacity .45s,transform .45s}
+.rv.on{opacity:1;transform:none}
+.rv.late.on{transition-delay:.7s}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;line-height:1;font-size:.82em;margin:0 3px}
+.frac span:first-child{border-bottom:2px solid var(--chalk);padding:0 4px 2px}
+.frac span:last-child{padding-top:2px}
+.sum{margin-top:22px;font-size:clamp(26px,2.6vw,40px);text-align:right;padding-right:10px}
+.circ{display:inline-block;border:3px solid var(--gold);border-radius:50%;padding:0 14px;transform:rotate(-4deg);color:var(--gold)}
+.chalkgold{color:#ffd877}
+.cap{margin-top:18px;font-size:clamp(17px,1.5vw,22px);line-height:1.5;color:var(--muted);min-height:4.5em}
+.cap b{color:var(--ink)}
+
+.payoff .bigline{font-size:clamp(22px,2.3vw,34px);font-weight:800;margin:0 0 14px;line-height:1.3}
+.payoff .pink{color:var(--pink)}
+.why{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:6px 0 12px}
+.why .grp{display:flex;gap:5px;padding:6px;border:2px dashed rgba(255,255,255,.25);border-radius:10px}
+.why .sq{width:34px;height:34px;border-radius:7px;display:grid;place-items:center;font-weight:800;font-size:14px}
+.why .sq.nine{background:var(--gold);color:#2a1a00}
+.why .sq.zero{background:var(--blue1);color:#dfe3ff}
+
+/* ---------- footer ---------- */
+footer{grid-column:1/-1;display:flex;justify-content:center;align-items:center;gap:22px;padding:12px 28px 18px}
+.nav{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:var(--ink);border-radius:999px;padding:10px 22px;font-weight:600;font-size:16px}
+.nav:hover:not(:disabled){background:rgba(255,255,255,.16)}
+.nav:disabled{opacity:.3;cursor:default}
+.nav.primary{background:var(--pink);border-color:var(--pink);color:#fff}
+.dots{display:flex;gap:9px}
+.dot{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.2);border:none;padding:0}
+.dot.on{background:var(--pink);transform:scale(1.3)}
+
+@media (max-width:860px){
+  body{overflow:auto}
+  .app{display:block;height:auto}
+  header{padding:12px 16px}
+  .ep{display:none}
+  .wheelWrap{width:min(78vw,380px);margin:4px auto 0}
+  .panel{padding:10px 18px 20px}
+  footer{position:sticky;bottom:0;background:rgba(20,15,46,.94);gap:12px;padding:10px}
+  .stats{grid-template-columns:1fr 1fr}
+  .stats .avg{grid-column:1/-1}
+  .board{padding:16px;border-width:7px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <a href="../index.html">← All episodes</a>
+    <div class="ep">Episode 1 · <b>The Spinner</b></div>
+    <button id="soundBtn" class="ghost">Sound: on</button>
+  </header>
+
+  <div class="stage">
+    <div class="wheelWrap">
+      <svg id="wheel" viewBox="-128 -134 256 262" aria-label="A spinner with three equal slices: $9, $0, $0">
+        <g id="bulbs"></g>
+        <circle r="104" fill="#0d0a22"/>
+        <g id="wheelRot"></g>
+        <circle r="15" fill="#f6f1e7"/><circle r="7" fill="#140f2e"/>
+        <polygon id="pointer" points="-12,-124 12,-124 0,-90" fill="#ff5d8f" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>
+      </svg>
+      <div id="pop" class="pop"></div>
+    </div>
+  </div>
+
+  <main class="panel">
+    <!-- 0 -->
+    <section class="scene">
+      <div class="kicker">The question</div>
+      <h1 class="q">A spinner has three equal slices: <span class="g">$9</span>, <span class="b">$0</span>, and <span class="b">$0</span>.</h1>
+      <h1 class="q2">What's the <em>expected value</em> of one spin?</h1>
+    </section>
+
+    <!-- 1 -->
+    <section class="scene">
+      <div class="kicker">Gut check</div>
+      <h2>No math yet. If you spun this all day, about how much would you win <span class="g">per spin</span>?</h2>
+      <div class="choices" id="choices">
+        <button class="choice">$0</button>
+        <button class="choice">$3</button>
+        <button class="choice">$4.50</button>
+        <button class="choice">$9</button>
+      </div>
+      <p class="lead">Lock in a guess. We'll check it at the end.</p>
+    </section>
+
+    <!-- 2 -->
+    <section class="scene">
+      <div class="kicker">One spin</div>
+      <h2>Spin it. Can you call it ahead of time?</h2>
+      <button id="spinOne" class="big">Spin</button>
+      <div class="strip" id="strip"></div>
+      <p class="note hidden" id="oneNote">Every spin pays <b>$9</b> or <b>$0</b>. Nothing in between. One spin is impossible to predict.</p>
+    </section>
+
+    <!-- 3 -->
+    <section class="scene">
+      <div class="kicker">The long run</div>
+      <h2>So spin it a <em style="font-style:normal;color:var(--pink)">lot</em>. Watch the average.</h2>
+      <div class="btns">
+        <button data-n="10">×10</button>
+        <button data-n="100">×100</button>
+        <button data-n="1000">×1000</button>
+        <button id="reset" class="ghost">Reset</button>
+      </div>
+      <div class="stats">
+        <div><span class="lab">Spins</span><span class="val" id="sSpins">0</span></div>
+        <div><span class="lab">Total won</span><span class="val" id="sTotal">$0</span></div>
+        <div class="avg"><span class="lab">Average per spin</span><span class="val" id="sAvg">—</span></div>
+      </div>
+      <canvas id="chart1"></canvas>
+      <p class="note">Average = total won ÷ number of spins. Where does it settle?</p>
+    </section>
+
+    <!-- 4 -->
+    <section class="scene">
+      <div class="kicker">On paper</div>
+      <div class="board">
+        <div class="tbl" id="tbl">
+          <div class="th rv" data-s="1">X</div>
+          <div class="th rv" data-s="2">p(X)</div>
+          <div class="th rv" data-s="3">X · p(X)</div>
+
+          <div class="td rv" data-s="1" data-row="0">$9</div>
+          <div class="td rv" data-s="2" data-row="0"><span class="frac"><span>1</span><span>3</span></span></div>
+          <div class="td rv" data-s="3" data-row="0">9 · <span class="frac"><span>1</span><span>3</span></span> = 3</div>
+
+          <div class="td rv" data-s="1" data-row="1">$0</div>
+          <div class="td rv" data-s="2" data-row="1"><span class="frac"><span>2</span><span>3</span></span></div>
+          <div class="td rv late" data-s="3" data-row="1">0 · <span class="frac"><span>2</span><span>3</span></span> = 0</div>
+        </div>
+        <div class="sum rv" data-s="4">E(X) = 3 + 0 = <span class="circ">$3</span></div>
+      </div>
+      <div class="cap" id="cap"></div>
+    </section>
+
+    <!-- 5 -->
+    <section class="scene payoff">
+      <div class="kicker">The payoff</div>
+      <p class="bigline">The board said <span class="g">$3</span>. The wheel says <span class="pink" id="pAvg">—</span>.</p>
+      <canvas id="chart2"></canvas>
+      <div class="why">
+        <div class="grp"><div class="sq nine">$9</div><div class="sq zero">$0</div><div class="sq zero">$0</div></div>
+        <span class="lead" style="margin:0">Every 3 spins, about one hits $9. &nbsp;$9 ÷ 3 spins = <b>$3 a spin</b>.</span>
+      </div>
+      <p class="note">No single spin ever pays $3. <b>$3 is what a spin is worth on average</b>, over the long run.</p>
+      <p class="note" id="pGuess" style="margin-top:8px"></p>
+    </section>
+  </main>
+
+  <footer>
+    <button class="nav" id="backBtn">← Back</button>
+    <div class="dots" id="dots"></div>
+    <button class="nav primary" id="nextBtn">Next →</button>
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const VALUES = [9, 0, 0];          // slice values, clockwise from the top
+  const COLORS = ['#ffc23d', '#3b4b93', '#2d3a78'];
+  const R = 100;
+  const NS = 'http://www.w3.org/2000/svg';
+  const $ = id => document.getElementById(id);
+  const wheel = $('wheel'), rot = $('wheelRot'), pointer = $('pointer');
+
+  // ---------- build the wheel ----------
+  const pt = (a, r) => [r * Math.sin(a * Math.PI / 180), -r * Math.cos(a * Math.PI / 180)];
+  const sliceEls = [];
+  VALUES.forEach((v, i) => {
+    const a0 = i * 120, a1 = a0 + 120, [x0, y0] = pt(a0, R), [x1, y1] = pt(a1, R);
+    const p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', `M0,0 L${x0},${y0} A${R},${R} 0 0 1 ${x1},${y1} Z`);
+    p.setAttribute('fill', COLORS[i]);
+    p.setAttribute('stroke', '#f6f1e7'); p.setAttribute('stroke-width', '2.5');
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('class', 'slice');
+    g.appendChild(p);
+    const t = document.createElementNS(NS, 'text');
+    t.textContent = '$' + v;
+    t.setAttribute('x', 0); t.setAttribute('y', -R * 0.56);
+    t.setAttribute('text-anchor', 'middle'); t.setAttribute('dominant-baseline', 'middle');
+    t.setAttribute('transform', `rotate(${a0 + 60})`);
+    t.setAttribute('font-family', 'Bungee, sans-serif'); t.setAttribute('font-size', '30');
+    t.setAttribute('fill', v ? '#2a1a00' : '#e3e7ff');
+    g.appendChild(t);
+    rot.appendChild(g);
+    sliceEls.push(g);
+  });
+  for (let k = 0; k < 12; k++) {             // pegs on the rim
+    const [x, y] = pt(k * 30, R - 5);
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', 2.6); c.setAttribute('fill', '#f6f1e7');
+    rot.appendChild(c);
+  }
+  for (let k = 0; k < 24; k++) {             // marquee bulbs
+    const [x, y] = pt(k * 15 + 7.5, 116);
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', 3.6);
+    c.setAttribute('class', 'bulb' + (k % 2 ? ' odd' : ''));
+    $('bulbs').appendChild(c);
+  }
+
+  let theta = 0;
+  function setTheta(t) { theta = t; rot.setAttribute('transform', `rotate(${t})`); }
+
+  // ---------- sound ----------
+  let actx = null, soundOn = true;
+  function beep(freq, dur, vol, when) {
+    if (!soundOn) return;
+    try {
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      const t0 = actx.currentTime + (when || 0);
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'square'; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g).connect(actx.destination);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    } catch (e) {}
+  }
+  function tick() {
+    beep(1500, 0.03, 0.04);
+    pointer.animate([{ transform: 'rotate(-16deg)' }, { transform: 'rotate(0deg)' }], { duration: 110 });
+  }
+  function winSound() { [660, 880, 1320].forEach((f, i) => beep(f, 0.14, 0.05, i * 0.09)); }
+  $('soundBtn').onclick = () => { soundOn = !soundOn; $('soundBtn').textContent = 'Sound: ' + (soundOn ? 'on' : 'off'); };
+
+  // ---------- spinning ----------
+  let busy = false, idle = true;
+  function sliceTarget(i) {                  // a wheel angle that puts slice i under the pointer
+    const u = 15 + Math.random() * 90;
+    return ((360 - (i * 120 + u)) % 360 + 360) % 360;
+  }
+  function spinTo(i, dur, turns, done) {
+    const cur = ((theta % 360) + 360) % 360;
+    const delta = turns * 360 + ((sliceTarget(i) - cur) + 360) % 360;
+    const start = theta, t0 = performance.now();
+    let lastPeg = Math.floor(start / 30);
+    function frame(now) {
+      const k = Math.min(1, (now - t0) / dur);
+      setTheta(start + delta * (1 - Math.pow(1 - k, 3.2)));
+      const peg = Math.floor(theta / 30);
+      if (peg !== lastPeg) { lastPeg = peg; tick(); }
+      if (k < 1) requestAnimationFrame(frame); else if (done) done();
+    }
+    requestAnimationFrame(frame);
+  }
+  const randSlice = () => Math.floor(Math.random() * 3);
+
+  // ---------- stats ----------
+  const st = { spins: 0, total: 0, hist: [] };
+  function record(i) {
+    st.spins++; st.total += VALUES[i]; st.hist.push(st.total / st.spins);
+  }
+  const money = v => '$' + v.toFixed(2);
+  function updateStats() {
+    $('sSpins').textContent = st.spins.toLocaleString();
+    $('sTotal').textContent = '$' + st.total.toLocaleString();
+    $('sAvg').textContent = st.spins ? money(st.total / st.spins) : '—';
+    $('pAvg').textContent = st.spins ? money(st.total / st.spins) : '—';
+    drawAll();
+  }
+
+  function popResult(i) {
+    const pop = $('pop'), v = VALUES[i];
+    pop.textContent = '$' + v + (v ? '!' : '');
+    pop.className = 'pop';
+    void pop.offsetWidth;
+    pop.className = 'pop show ' + (v ? 'nine' : 'zero');
+    if (v) {
+      winSound();
+      wheel.classList.add('win');
+      setTimeout(() => wheel.classList.remove('win'), 1200);
+    }
+  }
+
+  // single spin (scene 2)
+  const strip = $('strip');
+  $('spinOne').onclick = () => {
+    if (busy) return;
+    busy = true; idle = false; setControls();
+    const i = randSlice();
+    spinTo(i, 3200, 4 + Math.floor(Math.random() * 2), () => {
+      record(i); updateStats(); popResult(i);
+      const c = document.createElement('div');
+      c.className = 'chip ' + (VALUES[i] ? 'nine' : 'zero');
+      c.textContent = '$' + VALUES[i];
+      strip.appendChild(c);
+      while (strip.children.length > 14) strip.removeChild(strip.firstChild);
+      if (strip.children.length >= 3) $('oneNote').classList.remove('hidden');
+      busy = false; setControls();
+    });
+  };
+
+  // bursts (scene 3, and the payoff)
+  let afterBurst = null;
+  function burst(n, dur, done) {
+    if (busy) return;
+    busy = true; idle = false; setControls();
+    rot.classList.add('blur');
+    const t0 = performance.now();
+    let last = t0, made = 0, lastSlice = 0;
+    function frame(now) {
+      const k = Math.min(1, (now - t0) / dur);
+      setTheta(theta + (now - last) * 1.5);
+      last = now;
+      const want = Math.floor(n * (k < 1 ? Math.pow(k, 1.4) : 1));
+      while (made < want) { lastSlice = randSlice(); record(lastSlice); made++; }
+      updateStats();
+      if (k < 1) { requestAnimationFrame(frame); return; }
+      rot.classList.remove('blur');
+      spinTo(lastSlice, 900, 1, () => {
+        busy = false; setControls();
+        const cb = done || afterBurst; afterBurst = null;
+        if (cb) cb();
+      });
+    }
+    requestAnimationFrame(frame);
+  }
+  const durFor = n => (n <= 10 ? 1600 : n <= 100 ? 2600 : 4000);
+  document.querySelectorAll('.btns button[data-n]').forEach(b => {
+    b.onclick = () => { const n = +b.dataset.n; burst(n, durFor(n)); };
+  });
+  $('reset').onclick = () => {
+    if (busy) return;
+    st.spins = 0; st.total = 0; st.hist = [];
+    strip.innerHTML = ''; $('oneNote').classList.add('hidden');
+    updateStats();
+  };
+  function setControls() {
+    $('spinOne').disabled = busy;
+    document.querySelectorAll('.btns button').forEach(b => b.disabled = busy);
+  }
+
+  // ---------- chart ----------
+  let targetProg = 0;
+  function drawChart(cv, showTarget) {
+    const w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return;
+    const dpr = window.devicePixelRatio || 1;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    }
+    const c = cv.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.clearRect(0, 0, w, h);
+    const L = 44, Rr = 16, T = 12, B = 26, pw = w - L - Rr, ph = h - T - B;
+    const y = v => T + ph * (1 - v / 9);
+    c.font = '600 13px DM Sans, sans-serif';
+    c.textBaseline = 'middle';
+    [0, 3, 6, 9].forEach(v => {
+      c.strokeStyle = 'rgba(255,255,255,.10)'; c.lineWidth = 1;
+      c.beginPath(); c.moveTo(L, y(v)); c.lineTo(L + pw, y(v)); c.stroke();
+      c.fillStyle = '#aaa4cc'; c.textAlign = 'right'; c.fillText('$' + v, L - 8, y(v));
+    });
+    const n = st.hist.length, xmax = Math.max(10, n);
+    c.textAlign = 'right'; c.fillStyle = '#aaa4cc';
+    c.fillText(xmax.toLocaleString() + ' spins', L + pw, h - 10);
+    c.textAlign = 'left'; c.fillText('0', L, h - 10);
+
+    if (showTarget && targetProg > 0) {
+      c.save();
+      c.strokeStyle = '#ffc23d'; c.lineWidth = 2.5; c.setLineDash([9, 7]);
+      c.beginPath(); c.moveTo(L, y(3)); c.lineTo(L + pw * targetProg, y(3)); c.stroke();
+      c.restore();
+      if (targetProg >= 1) {
+        c.fillStyle = '#ffc23d'; c.font = '800 15px DM Sans, sans-serif'; c.textAlign = 'right';
+        c.fillText('E(X) = $3', L + pw - 4, y(3) - 14);
+      }
+    }
+    if (!n) return;
+    const step = Math.max(1, Math.floor(n / (pw * 1.5)));
+    c.strokeStyle = '#ff5d8f'; c.lineWidth = 2.5; c.lineJoin = 'round';
+    c.beginPath();
+    for (let i = 0; i < n; i += step) {
+      const x = L + pw * (i + 1) / xmax;
+      i === 0 ? c.moveTo(x, y(st.hist[i])) : c.lineTo(x, y(st.hist[i]));
+    }
+    const xl = L + pw * n / xmax, yl = y(st.hist[n - 1]);
+    c.lineTo(xl, yl); c.stroke();
+    c.fillStyle = '#ff5d8f'; c.beginPath(); c.arc(xl, yl, 5, 0, Math.PI * 2); c.fill();
+  }
+  function drawAll() { drawChart($('chart1'), false); drawChart($('chart2'), true); }
+  window.addEventListener('resize', drawAll);
+
+  // ---------- chalkboard steps ----------
+  const CAPS = [
+    "Same question, now the way you'd write it on paper. Four steps. Click <b>Next</b> for each one.",
+    "<b>Step 1 · List the outcomes, X.</b> The spinner pays $9 or $0. Two slices say $0, but that's still one outcome, so it gets one row.",
+    "<b>Step 2 · Probabilities, p(X).</b> One slice out of three pays $9, so 1/3. Two slices out of three pay $0, so 2/3. Check: 1/3 + 2/3 = 1.",
+    "<b>Step 3 · Multiply across.</b> Each outcome times its probability. 9 · 1/3 = 3. Zero times anything is 0.",
+    "<b>Step 4 · Add up the last column.</b> That sum is the expected value: <b>$3 per spin</b>."
+  ];
+  let bStep = 0;
+  const rvs = [...document.querySelectorAll('#tbl .rv, .sum.rv')];
+  function setBoard(s) {
+    bStep = s;
+    rvs.forEach(el => el.classList.toggle('on', +el.dataset.s <= s));
+    $('cap').innerHTML = CAPS[s];
+    if (s === 2) flashRows(); else { clearTimeout(flashTimer); highlight(null); }
+    updateNav();
+  }
+  // row 0 = the $9 slice, row 1 = the two $0 slices
+  const rowSlices = [[0], [1, 2]];
+  function highlight(row) {
+    wheel.classList.toggle('hl', row !== null);
+    sliceEls.forEach((g, i) => g.classList.toggle('lit', row !== null && rowSlices[row].includes(i)));
+    document.querySelectorAll('.td').forEach(td => td.classList.toggle('rowhl', row !== null && +td.dataset.row === row));
+  }
+  let flashTimer = null;
+  function flashRows() {
+    clearTimeout(flashTimer);
+    highlight(0);
+    flashTimer = setTimeout(() => { highlight(1); flashTimer = setTimeout(() => highlight(null), 1300); }, 1300);
+  }
+  document.querySelectorAll('.td').forEach(td => {
+    td.addEventListener('mouseenter', () => { if (td.classList.contains('on')) { clearTimeout(flashTimer); highlight(+td.dataset.row); } });
+    td.addEventListener('mouseleave', () => highlight(null));
+  });
+
+  // ---------- gut check ----------
+  let guess = null;
+  document.querySelectorAll('.choice').forEach(b => {
+    b.onclick = () => {
+      document.querySelectorAll('.choice').forEach(x => x.classList.toggle('on', x === b));
+      guess = b.textContent;
+    };
+  });
+
+  // ---------- payoff ----------
+  function animateTarget() {
+    const t0 = performance.now();
+    (function f(now) {
+      targetProg = Math.min(1, (now - t0) / 1100);
+      drawAll();
+      if (targetProg < 1) requestAnimationFrame(f);
+    })(t0);
+  }
+  function enterPayoff() {
+    targetProg = 0;
+    $('pGuess').textContent = guess ? `Your gut said ${guess}.` : '';
+    if (busy) afterBurst = animateTarget;
+    else if (st.spins < 500) burst(1000, 3500, animateTarget);
+    else animateTarget();
+  }
+
+  // ---------- navigation ----------
+  const scenes = [...document.querySelectorAll('.scene')];
+  const BOARD = 4, PAYOFF = 5;
+  let cur = 0;
+  scenes.forEach((_, i) => {
+    const d = document.createElement('button');
+    d.className = 'dot'; d.setAttribute('aria-label', 'Scene ' + (i + 1));
+    d.onclick = () => show(i, false);
+    $('dots').appendChild(d);
+  });
+  function show(i, fromBack) {
+    cur = i;
+    scenes.forEach((s, j) => s.classList.toggle('active', j === i));
+    [...$('dots').children].forEach((d, j) => d.classList.toggle('on', j === i));
+    idle = (i === 0) && !busy;
+    if (i !== BOARD) { clearTimeout(flashTimer); highlight(null); }
+    if (i === BOARD) setBoard(fromBack ? 4 : 0);
+    if (i === PAYOFF) enterPayoff();
+    updateNav();
+    requestAnimationFrame(drawAll);
+  }
+  function updateNav() {
+    $('backBtn').disabled = cur === 0;
+    $('nextBtn').disabled = cur === scenes.length - 1;
+    $('nextBtn').textContent = (cur === BOARD && bStep < 4) ? 'Next step →' : 'Next →';
+  }
+  function next() {
+    if (cur === BOARD && bStep < 4) { setBoard(bStep + 1); return; }
+    if (cur < scenes.length - 1) show(cur + 1, false);
+  }
+  function back() {
+    if (cur === BOARD && bStep > 0) { setBoard(bStep - 1); return; }
+    if (cur > 0) show(cur - 1, true);
+  }
+  $('nextBtn').onclick = next;
+  $('backBtn').onclick = back;
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); next(); }
+    if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); back(); }
+  });
+
+  // gentle drift on the title scene
+  let lastT = performance.now();
+  (function drift(now) {
+    if (idle && !busy && cur === 0) setTheta(theta + (now - lastT) * 0.02);
+    lastT = now;
+    requestAnimationFrame(drift);
+  })(lastT);
+
+  setTheta(-60);
+  show(0, false);
+  updateStats();
+})();
+</script>
+</body>
+</html>
